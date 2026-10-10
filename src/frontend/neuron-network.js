@@ -54,9 +54,7 @@ function drawCompleteNeuronNetwork(entry,layers,links,graph){
    for(const other of others){
     if(mode==='element'&&other.index!==neuronIndex)continue;
     const a=from===k?points[k][neuronIndex]:other,b=to===k?points[k][neuronIndex]:other;
-    // Bend around intermediate columns to avoid falsely connecting parallel branches.
-    const bend=(from===0&&to===2)||(mode&&to-from>1)?70:0;
-    const edge=svg('path',{d:bend?`M${a.x+9},${a.y} Q${(a.x+b.x)/2},${Math.min(a.y,b.y)-bend} ${b.x-9},${b.y}`:`M${a.x+9},${a.y} L${b.x-9},${b.y}`,stroke:mode?'#dbb18b':'#8493ab','stroke-width':.7,opacity:.65,fill:'none','data-weight-row':b.index,'data-weight-col':a.index});
+    const edge=svg('path',{d:`M${a.x+9},${a.y} L${b.x-9},${b.y}`,stroke:mode?'#dbb18b':'#8493ab','stroke-width':.7,opacity:.65,fill:'none','data-weight-row':b.index,'data-weight-col':a.index});
     edge.setAttribute('role','button');edge.setAttribute('tabindex','0');edge.setAttribute('aria-label',mode?`Element-wise product at index ${a.index}`:`Inspect weight W[${b.index}, ${a.index}]`);edge.style.cursor='pointer';
     if(!mode)edge.dataset.weightPath=weightPath(from,to);
     edge.onclick=()=>selectEdge(edge);edge.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();selectEdge(edge);}};

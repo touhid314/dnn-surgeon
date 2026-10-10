@@ -1,0 +1,10 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><title>Conv1d detail</title>
+<style>body{background:#1e1e1e;color:#eee;font:14px system-ui;padding:16px}svg{width:100%;max-width:700px}button{background:#333;color:white;border:1px solid #777;padding:6px}rect{fill:#384451;stroke:#aaa}.window{fill:none;stroke:#e5b791;stroke-width:3}</style>
+<h2>Conv1d: sliding receptive field</h2>
+<p>This example uses kernel 3, stride 1, padding 0, dilation 1, groups 1, and no bias.</p>
+<p>y[b,o,t] = sum over c,j of W[o,c,j] × x[b,c,t+j]</p>
+<svg viewBox="0 0 520 150" aria-label="Sliding three-element kernel"><g id="cells"></g><rect id="window" class="window" x="8" y="18" width="144" height="100"/></svg>
+<button id="next">Move kernel</button><p id="position">Output index 0</p>
+<script>for(let r=0;r<3;r++)for(let c=0;c<10;c++){const n=document.createElementNS('http://www.w3.org/2000/svg','rect');for(const[k,v]of Object.entries({x:10+c*48,y:20+r*32,width:44,height:28}))n.setAttribute(k,v);document.getElementById('cells').append(n)}let index=0;document.getElementById('next').onclick=()=>{index=(index+1)%8;document.getElementById('window').setAttribute('x',8+index*48);document.getElementById('position').textContent='Output index '+index}</script>
+</html>

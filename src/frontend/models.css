@@ -14,7 +14,9 @@
 .tensor-shape-label.shape-input{fill:#16704a}.tensor-shape-label.shape-output{fill:#a84416}.component-shapes .shape-input,.component-shapes .shape-output{font-size:inherit;color:inherit}.component-shapes .shape-input{color:#16704a}.component-shapes .shape-output{color:#a84416}
 
 #popupPanel .architecture-viewport{max-height:65vh}
-.architecture-panel:fullscreen{display:flex;flex-direction:column;width:100vw;height:100vh;padding:20px;background:white;overflow:hidden}
+.architecture-panel:fullscreen{display:flex;flex-direction:column;width:100vw;height:100vh;padding:0;box-sizing:border-box;background:white;overflow:hidden}
+.architecture-panel:fullscreen>.zoom-toolbar{margin:0;padding:8px 12px;flex-shrink:0}
+.architecture-panel:fullscreen .architecture-viewport{border:0;border-radius:0}
 .architecture-panel:fullscreen .architecture-viewport{flex:1;min-height:0;max-height:none!important}
 .zoom-toolbar{flex-wrap:wrap}.zoom-toolbar .fullscreen-status{flex-basis:100%;margin:0}.fullscreen-status:empty{display:none}
 

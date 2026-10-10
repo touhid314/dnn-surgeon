@@ -3,11 +3,15 @@ function fundamentalKind(n){
  if(/Scaled dot-product attention/i.test(n.label))return 'attention';
  if(/RoPE/i.test(n.label))return 'rope';
  if(n.formula)return 'formula';
- return null;
+ if(n.io||n.path&&nativeModule(n.path))return null;
+ return 'operation';
 }
 function drawFundamental(entry,spec){
  const graph=$('popupGraph');graph.replaceChildren();graph.setAttribute('viewBox','0 0 1100 560');
  const kind=entry.options.fundamental || (spec.source?.name==='Linear'?'linear':null);
+ if(kind==='operation'||['Conv1d','Conv2d','Conv3d','Embedding'].includes(spec.source?.name)){
+  drawOperationDetails(entry,spec,graph);return;
+ }
  const text=(x,y,value,size=16)=>graph.append(svg('text',{x,y,fill:'#dedede','font-size':size},value));
  const formula=(value,y=50)=>appendBlockFormula(graph,{x:30,y,w:1040,formula:value,height:90,fontSize:22});
  const line=(x,y,xx,yy,color='#8796bd')=>graph.append(svg('path',{d:`M${x},${y} L${xx},${yy}`,fill:'none',stroke:color,'stroke-width':1}));

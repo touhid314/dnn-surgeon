@@ -20,6 +20,8 @@ import uuid
 import shutil
 
 app = FastAPI(title="dnn-surgeon")
+from archview import router as archview_router
+app.include_router(archview_router)
 
 app.add_middleware(
     CORSMiddleware,

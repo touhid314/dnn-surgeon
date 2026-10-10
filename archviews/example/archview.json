@@ -1,0 +1,25 @@
+{
+  "format": "archview",
+  "version": 1,
+  "title": "Portable architecture example",
+  "description": "A standalone architecture, independent of Qwen or any model library.",
+  "root": "main",
+  "graphs": {
+    "main": {
+      "nodes": [
+        {"id": "input", "title": "Input", "role": "input", "outputShape": "[B, 3, L]", "x": 16, "y": 16},
+        {"id": "conv", "title": "Conv1d", "description": "3 input channels, 8 output channels; kernel 3; no bias", "outputShape": "[B, 8, L-2]", "x": 300, "y": 16, "detail": {"html": "details/conv.html"}},
+        {"id": "head", "title": "Classifier", "description": "A nested graph", "outputShape": "[B, 2]", "x": 600, "y": 16, "detail": {"graph": "classifier"}},
+        {"id": "output", "title": "Output", "role": "output", "x": 900, "y": 16}
+      ],
+      "edges": [{"from": "input", "to": "conv"}, {"from": "conv", "to": "head"}, {"from": "head", "to": "output"}]
+    },
+    "classifier": {
+      "nodes": [
+        {"id": "pool", "title": "Mean pool", "description": "Reduce the sequence axis", "formula": "h=\\frac{1}{T}\\sum_t x_t", "outputShape": "[B, 8]"},
+        {"id": "linear", "title": "Linear", "description": "8 to 2; learned bias", "formula": "y=xW^{\\mathsf T}+b", "outputShape": "[B, 2]"}
+      ],
+      "edges": [{"from": "pool", "to": "linear"}]
+    }
+  }
+}

@@ -7,11 +7,11 @@ function link(page,tensor,file=selectedFile){return page+'?'+new URLSearchParams
 function svg(tag,attrs={},text){const n=document.createElementNS(SVG,tag);for(const[k,v]of Object.entries(attrs))n.setAttribute(k,v);if(text!==undefined)n.textContent=text;return n;}
 const overviewPanel=new ArchitecturePanel($('overviewPanel'),{graphId:'architectureGraph',label:'Overall model architecture'});
 function resetArchitectureZoom(){overviewPanel.reset();}
-function connect(x1,y1,x2,y2,label){const path=svg('path',{d:architectureConnectionPath(x1,y1,x2,y2),class:'architecture-edge','marker-end':'url(#architectureArrow)'});$('architectureGraph').append(path);if(label)$('architectureGraph').append(svg('text',{x:(x1+x2)/2+12,y:(y1+y2)/2-8,class:'edge-label'},label));}
+function connect(x1,y1,x2,y2,label){const path=svg('path',{d:architectureConnectionPath(x1,y1,x2,y2),class:'architecture-edge','marker-end':'url(#architectureArrow)'});$('architectureGraph').append(path);const source=[...$('architectureGraph').querySelectorAll('.architecture-stage')].find(g=>{const r=g.querySelector('rect');return Math.abs(Number(r.getAttribute('x'))+Number(r.getAttribute('width'))-x1)<1&&y1>=+r.getAttribute('y')&&y1<=+r.getAttribute('y')+(+r.getAttribute('height'));});appendConnectionShape($('architectureGraph'),path,source?.dataset.outputShape);if(label)$('architectureGraph').append(svg('text',{x:(x1+x2)/2+12,y:(y1+y2)/2-8,class:'edge-label'},label));}
 function stage(id,x,y,w,h,title,subtitle,action,kind=''){
  const g=architectureBlock({x,y,w,h,title,subtitle,classes:'architecture-stage '+kind,io:['input','pixels'].includes(id)?'input':id==='logits'?'output':undefined,attributes:{'data-block':id,role:'button',tabindex:0,'aria-label':title}});
  if(action){g.onclick=()=>{document.querySelectorAll('.architecture-stage').forEach(n=>n.classList.remove('selected'));g.classList.add('selected');action();};g.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();g.onclick();}};}
- $('architectureGraph').append(g);appendShapeLabels(g,x,y+55,w,overviewShapes(id));return g;
+ g.dataset.layoutColumn=x;g.dataset.layoutLane=['pixels','patches','merger'].includes(id)||id.startsWith('vision-')?'vision':'text';$('architectureGraph').append(g);appendShapeLabels(g,x,y+55,w,overviewShapes(id));return g;
 }
 function showSource(prefix){
  const modules=data.implementation.modules || [];
@@ -48,7 +48,7 @@ function residualBlock(id,x,y,w,h,title,mixer,norm,act,component,vision){
  const group=stage(id,x,y,w,h,title,mixer,()=>{if(component){$('layerPicker').hidden=true;inspectLayer(component);}},vision?'vision-stack decoder-layer':'stack decoder-layer');
  group.dataset.residualType='pre-norm-identity-add';
  const rowY=y+115;
- function path(d,skip=false){const p=svg('path',{d,class:skip?'residual-skip':'block-main-path','marker-end':skip?'url(#residualArrow)':'url(#architectureArrow)'});group.append(p);return p;}
+ function path(d,skip=false){const p=svg('path',{d,class:skip?'residual-skip':'block-main-path','marker-end':skip?'url(#residualArrow)':'url(#architectureArrow)'});group.append(p);appendConnectionShape(group,p,overviewShapes(id).output,5.5);return p;}
  function atom(px,width,label,modulePath){
   const node=svg('g',{class:'component-atom',role:'button',tabindex:0,'aria-label':title+' '+label,'data-component':modulePath});
   node.append(svg('rect',{x:px,y:rowY-23,width,height:46,rx:5,class:'inner-stage'}));
@@ -64,13 +64,13 @@ function residualBlock(id,x,y,w,h,title,mixer,norm,act,component,vision){
   atom(normX,68,norm,component.name+'.'+(vision?(i?'norm2':'norm1'):(i?'post_attention_layernorm':'input_layernorm')));
   path(`M${normX+68},${rowY} H${opX-4}`);
   atom(opX,140,i?`MLP (${act})`:mixer==='Gated DeltaNet'?'DeltaNet':mixer,component.name+'.'+(i?'mlp':vision?'attn':component.kind.includes('Linear')?'linear_attn':'self_attn'));
-  path(`M${opX+140},${rowY} H${sumX-12}`);
+  path(`M${opX+140},${rowY} H${sumX-10}`);
   group.append(svg('circle',{cx:branch,cy:rowY,r:2.7,class:'branch-dot'}));
   const skipY=i?rowY+40:rowY-40;
-  const skip=path(`M${branch},${rowY} V${skipY} H${sumX} V${rowY+(i?11:-11)}`,true);skip.dataset.residual=index;skip.append(svg('title',{},'Identity skip: unchanged hidden state; element-wise addition.'));
-  group.append(svg('text',{x:(branch+sumX)/2,y:skipY+(i?14:-6),'text-anchor':'middle',class:'skip-label'},'identity skip'));
+  const skip=path(`M${branch},${rowY} V${skipY} H${sumX} V${rowY+(i?10:-10)}`,true);skip.dataset.residual=index;skip.append(svg('title',{},'Identity skip: unchanged hidden state; element-wise addition.'));
+  group.append(svg('text',{x:(branch+sumX)/2,y:skipY+14,'text-anchor':'middle',class:'skip-label'},'identity skip'));
   const sum=svg('g',{role:'button',tabindex:0,class:'residual-addition','aria-label':title+' '+index+' residual addition'});
-  sum.append(svg('circle',{cx:sumX,cy:rowY,r:10,class:'sum-node','data-sum':index}));sum.append(svg('text',{x:sumX,y:rowY-2,'text-anchor':'middle',class:'sum-label'},'+'));
+  sum.append(svg('circle',{cx:sumX,cy:rowY,r:10,class:'sum-node','data-sum':index}));sum.append(svg('text',{x:sumX,y:rowY+4,'text-anchor':'middle',class:'sum-label'},'+'));
   sum.onclick=e=>{e.stopPropagation();openComponent('Identity residual addition',component.name,[],{residual:true});};sum.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();sum.onclick(e);}};
   group.append(sum);appendShapeLabels(sum,sumX-10,rowY+3,20,overviewShapes(id),3);prior=sumX+10;
  }
@@ -122,10 +122,10 @@ function renderArchitecture(){
   }
   connect(vend,vcy,vend+40,vcy);
   stage('merger',vend+40,vcy-40,270,80,'Patch merger',`Vision tokens to ${v.out_hidden_size} channels`,()=>inspectBlock('Patch merger','Merges spatial vision tokens into the decoder hidden dimension.',['model.visual.merger']));
-  graph.append(svg('path',{d:`M${vend+310},${vcy} H${vend+335} V280 H725 V${cy-40}`,class:'architecture-edge','marker-end':'url(#architectureArrow)'}));
+  const visualMerge=svg('path',{d:`M${vend+310},${vcy} H${vend+335} V280 H725 V${cy-40}`,class:'architecture-edge','marker-end':'url(#architectureArrow)'});visualMerge.dataset.visionBridge=true;graph.append(visualMerge);appendConnectionShape(graph,visualMerge,overviewShapes('merger').output);
  }
- suppressComponentPopup=true;embedding.onclick();suppressComponentPopup=false;if(typeof resetArchitectureZoom==='function')resetArchitectureZoom();
+ compactArchitectureBlocks(graph);suppressComponentPopup=true;embedding.onclick();suppressComponentPopup=false;if(typeof resetArchitectureZoom==='function')resetArchitectureZoom();
 }
 async function load(file){const request=++loadRequest;selectedFile=file;$('error').hidden=true;history.replaceState(null,'',link('architecture.html'));$('weightsLink').href=link('safetensors.html');try{const r=await fetch('/api/safetensors/architecture?'+new URLSearchParams({file}));const d=await r.json();if(request!==loadRequest)return;if(!r.ok)throw Error(d.detail);data=d;$('modelTitle').textContent=d.model_name;$('facts').replaceChildren();const c=d.config.text_config || d.config;for(const[label,value]of[['Saved values',fmt(d.elements)],['Tensors',fmt(d.tensors.length)],['Decoder blocks',c.num_hidden_layers || '-'],['Hidden size',c.hidden_size || '-']]){const div=document.createElement('div'),strong=document.createElement('strong'),span=document.createElement('span');strong.textContent=value;span.textContent=label;div.append(strong,span);$('facts').append(div);}$('config').textContent=JSON.stringify(d.config,null,2);renderArchitecture();}catch(e){$('error').textContent=e.message;$('error').hidden=false;}}
 $('fileSelect').onchange=()=>load($('fileSelect').value);
-(async()=>{try{const r=await fetch('/api/safetensors/files');const d=await r.json();if(!d.files.length)throw Error('No Safetensors models available.');for(const f of d.files){const o=document.createElement('option');o.value=f.path;o.textContent=f.path;$('fileSelect').append(o);}const preferred=new URLSearchParams(location.search).get('file');if(d.files.some(f=>f.path===preferred))$('fileSelect').value=preferred;await load($('fileSelect').value);}catch(e){$('error').textContent=e.message;$('error').hidden=false;}})();
+(async()=>{if(new URLSearchParams(location.search).has('archview'))return;try{const r=await fetch('/api/safetensors/files');const d=await r.json();if(!d.files.length)throw Error('No Safetensors models available.');for(const f of d.files){const o=document.createElement('option');o.value=f.path;o.textContent=f.path;$('fileSelect').append(o);}const preferred=new URLSearchParams(location.search).get('file');if(d.files.some(f=>f.path===preferred))$('fileSelect').value=preferred;await load($('fileSelect').value);}catch(e){$('error').textContent=e.message;$('error').hidden=false;}})();
