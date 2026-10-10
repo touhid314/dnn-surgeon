@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <link rel="icon" href="data:," />
+  <title>Live inference tracer · dnn-surgeon</title>
+  <link rel="stylesheet" href="tracer.css" />
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="/">dnn<span>surgeon</span><i></i>Live tracer</a>
+    <nav><a href="architecture.html">Architecture</a><a href="safetensors.html">Matrix</a><a href="terrain.html">3D terrain</a></nav>
+  </header>
+
+  <main class="page">
+    <div class="intro">
+      <div><span class="eyebrow">REAL MODEL EXECUTION / ONE STEP AT A TIME</span><h1>Trace a live inference</h1><p>Enter your own text or token IDs. Run embedding, each decoder layer, normalization, and logits one step at a time, then inspect every output value.</p></div>
+      <label class="source-picker">MODEL FILE<select id="fileSelect" aria-label="Safetensors file"></select></label>
+    </div>
+    <div id="error" class="error" hidden></div>
+
+    <div class="workspace">
+      <aside class="controls-panel">
+        <div class="panel-title"><span class="eyebrow">INPUT</span><strong>Your prompt</strong></div>
+        <label class="field-label" for="inputMode">INPUT TYPE</label>
+        <select id="inputMode" class="field"><option value="text">Text</option><option value="tokens">Token IDs</option></select>
+        <textarea id="inputText" class="field input-area" spellcheck="false" placeholder="Type any text to trace through the model…">Hello world</textarea>
+        <textarea id="inputIds" class="field input-area" spellcheck="false" placeholder="Comma-separated token IDs, e.g. 9707, 1879" hidden></textarea>
+        <p class="input-note">Local Qwen2.5-0.5B inference. Up to 256 input tokens; long input is rejected, never silently cut.</p>
+        <div class="action-row"><button id="startButton" class="primary" type="button">Start trace</button><button id="resetButton" type="button" disabled>Reset</button></div>
+        <div class="divider"></div>
+        <div class="step-status"><span class="eyebrow">EXECUTION</span><strong id="progressText">Ready to start</strong><div class="progress-track"><div id="progressBar"></div></div><small id="deviceLabel">No model loaded</small></div>
+        <div class="action-row"><button id="stepButton" class="primary" type="button" disabled>Run next step</button><button id="runAllButton" type="button" disabled>Run all</button></div>
+        <button id="continueButton" class="continue-button" type="button" disabled>Continue with predicted token</button>
+        <p id="activity" class="activity" aria-live="polite">Each click executes the next stage on the model.</p>
+
+        <div class="divider"></div>
+        <div class="panel-title small"><span class="eyebrow">TOKENS</span><strong id="tokenCount">0 tokens</strong></div>
+        <div id="tokenList" class="token-list"><span class="empty">Tokenization appears after Start.</span></div>
+        <div class="divider"></div>
+        <div class="panel-title small"><span class="eyebrow">STEP HISTORY</span><strong id="historyCount">0 outputs</strong></div>
+        <div id="history" class="history"><span class="empty">No steps run yet.</span></div>
+      </aside>
+
+      <section class="output-panel">
+        <div class="output-top"><div><span class="eyebrow">SELECTED OUTPUT</span><h2 id="stageTitle">Run a trace to inspect activations</h2><p id="stageSubtitle">Each stage retains its full output matrix.</p></div><div class="stage-count" id="stageCount">—</div></div>
+        <div class="stats"><div><span>SHAPE</span><strong id="shapeValue">—</strong></div><div><span>TYPE</span><strong id="dtypeValue">—</strong></div><div><span>MIN</span><strong id="minValue">—</strong></div><div><span>MAX</span><strong id="maxValue">—</strong></div><div><span>MEAN</span><strong id="meanValue">—</strong></div></div>
+        <div class="matrix-toolbar"><span class="eyebrow">FULL OUTPUT MATRIX</span><label>Row <input id="jumpRow" type="number" min="0" placeholder="0" /></label><label>Column <input id="jumpCol" type="number" min="0" placeholder="0" /></label><button id="jumpButton" type="button">Go</button><span id="matrixStatus">No output yet</span></div>
+        <div class="matrix-frame">
+          <div id="matrixScroll" class="matrix-scroll"><div id="matrixSpacer" class="matrix-spacer"><div id="matrixCells" class="matrix-cells"></div></div></div>
+          <div id="matrixColumnHeaders" class="matrix-column-headers"></div><div id="matrixRowHeaders" class="matrix-row-headers"></div><div class="matrix-corner">T / C</div><div id="matrixMessage" class="matrix-message" hidden>Loading values…</div>
+        </div>
+        <div id="predictions" class="predictions" hidden><span class="eyebrow">NEXT TOKEN / TOP 5</span><div id="predictionList"></div></div>
+        <p class="output-note">Rows are input token positions; columns are features or vocabulary IDs. Scroll in either direction to inspect the complete matrix. Hover or click a value for its exact number, coordinates, token, and raw bits.</p>
+      </section>
+    </div>
+  </main>
+  <div id="cellTooltip" class="cell-tooltip" hidden></div>
+  <script type="module" src="tracer.js"></script>
+</body>
+</html>

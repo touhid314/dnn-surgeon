@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <link rel="icon" href="data:," />
+  <title>Weight terrain · dnn-surgeon</title>
+  <link rel="stylesheet" href="terrain.css" />
+  <script type="importmap">
+    {"imports":{"three":"./vendor/three/package/build/three.module.js","three/addons/":"./vendor/three/package/examples/jsm/"}}
+  </script>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="/">dnn<span>surgeon</span><i></i>Weight terrain</a>
+    <nav><a href="architecture.html">Architecture</a><a href="safetensors.html">Matrix view</a><a href="/">All models</a></nav>
+  </header>
+  <main class="layout">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <span class="eyebrow">SOURCE</span>
+        <select id="fileSelect" aria-label="Safetensors file"></select>
+        <div class="sidebar-title"><span class="eyebrow">WEIGHT TENSORS</span><strong id="tensorCount">—</strong></div>
+        <input id="search" type="search" placeholder="Search tensors…" aria-label="Search tensors" />
+      </div>
+      <div id="tensorList" class="tensor-list" role="listbox" aria-label="Tensors"></div>
+    </aside>
+    <section class="content">
+      <div class="heading">
+        <div>
+          <span id="spatialLabel" class="eyebrow">SPATIAL VIEW / ROW × COLUMN × VALUE</span>
+          <h1 id="tensorName">Weight terrain</h1>
+          <p id="tensorInfo">Choose a tensor to see its full spatial surface.</p>
+        </div>
+        <div class="heading-actions">
+          <button id="backButton" type="button" disabled>← Back</button>
+          <button id="resetButton" type="button">Whole tensor</button>
+        </div>
+      </div>
+
+      <div id="error" class="error" hidden></div>
+
+      <div class="stage">
+        <div id="scene" class="scene" aria-label="Three-dimensional terrain of tensor values"></div>
+        <div class="stage-label"><strong id="regionLabel">Full tensor</strong><span id="coverageLabel">Every value contributes to the overview.</span></div>
+        <div id="loading" class="loading" hidden>Building terrain from tensor values…</div>
+        <div id="hoverInfo" class="hover-info" hidden></div>
+        <div class="zero-label">Z = 0 REFERENCE GRID</div>
+        <div class="legend"><span>NEGATIVE</span><i></i><span>ZERO</span><i></i><span>POSITIVE</span></div>
+        <div id="axisRow" class="axis axis-row">ROW POSITION →</div>
+        <div id="axisCol" class="axis axis-col">COLUMN POSITION →</div>
+      </div>
+
+      <div class="bottom-row">
+        <div class="explanation">
+          <strong>How to read this</strong>
+          <p id="readDescription">Columns and rows set X and Y position. Mean signed weight sets Z height above or below the fixed Z = 0 grid; color shows its sign. The overview includes every value. Click the surface, then zoom into that area to resolve individual weights.</p>
+          <span>Drag to rotate · Scroll to move the camera · Click to inspect</span>
+        </div>
+        <div class="selection">
+          <div class="selection-head"><span class="eyebrow">SELECTED AREA</span><button id="zoomButton" type="button" disabled>Zoom into area ↗</button></div>
+          <div id="selectionInfo" class="selection-info">Click a point on the terrain to inspect its source rows and columns.</div>
+        </div>
+      </div>
+    </section>
+  </main>
+  <script type="module" src="terrain.js"></script>
+<script src="model-navigation.js"></script>
+</body>
+</html>

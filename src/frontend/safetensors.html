@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Safetensors explorer · dnn-surgeon</title>
+  <link rel="stylesheet" href="safetensors.css" />
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="/">dnn<span>surgeon</span><i></i>Safetensors explorer</a>
+    <div class="topbar-right"><span class="read-only">READ ONLY</span><a href="architecture.html">Architecture ↗</a><a href="terrain.html">3D terrain ↗</a><a href="/">All models ↗</a></div>
+  </header>
+
+  <section class="intro">
+    <div>
+      <div class="eyebrow">MODEL FILE / BINARY INSPECTION</div>
+      <h1>See every tensor.<br><span>Every value.</span></h1>
+      <p>Browse the original Safetensors header and inspect weight values by row and column. Values are read directly from the file; raw bytes are available for exact inspection.</p>
+    </div>
+    <div class="file-card">
+      <label for="fileSelect">SOURCE FILE</label>
+      <select id="fileSelect" aria-label="Safetensors file"></select>
+      <div class="file-facts">
+        <div><strong id="fileSize">—</strong><span>file size</span></div>
+        <div><strong id="tensorCount">—</strong><span>tensors</span></div>
+        <div><strong id="elementCount">—</strong><span>values</span></div>
+      </div>
+      <a id="originalDownload" class="download-link" href="#">↓ Download original file</a>
+    </div>
+  </section>
+
+  <div id="error" class="error" hidden></div>
+
+  <main class="workspace">
+    <aside class="sidebar">
+      <div class="sidebar-heading"><div><span class="eyebrow">CONTENTS</span><h2>Tensors <small id="filteredCount"></small></h2></div></div>
+      <label class="search-wrap"><span>⌕</span><input id="search" type="search" placeholder="Search tensor names…" aria-label="Search tensors" /></label>
+      <div id="tensorList" class="tensor-list" role="listbox" aria-label="Tensors"></div>
+    </aside>
+
+    <section class="inspector">
+      <div class="section-kicker">TENSOR INSPECTOR <span id="positionLabel"></span></div>
+      <div class="tensor-title-row"><h2 id="tensorName">Select a tensor</h2><a id="tensorDownload" class="outline-button" href="#" hidden>↓ Raw tensor bytes</a></div>
+      <div id="tensorMeta" class="meta-grid"></div>
+
+      <div class="values-card">
+        <div class="values-heading"><div><span class="eyebrow">RAW VALUES</span><h3>Full matrix</h3></div><span class="subtle">Scroll in either direction. Hover a cell for details.</span></div>
+        <div class="matrix-toolbar">
+          <label id="prefixLabel" hidden>Leading coordinates<input id="matrixPrefix" type="text" placeholder="e.g. 0, 0" /></label>
+          <label>Jump to row, column<input id="matrixJump" type="text" placeholder="e.g. 1200, 48" /></label>
+          <button id="matrixGo" class="primary-button" type="button">Go</button>
+          <span id="matrixStatus"></span>
+        </div>
+        <div class="matrix-frame">
+          <div id="matrixScroll" class="matrix-scroll" role="grid" aria-label="Complete tensor matrix">
+            <div id="matrixSpacer" class="matrix-spacer"><div id="matrixCells" class="matrix-cells"></div></div>
+          </div>
+          <div id="matrixColumnHeaders" class="matrix-column-headers"></div>
+          <div id="matrixRowHeaders" class="matrix-row-headers"></div>
+          <div class="matrix-corner">ROW / COL</div>
+          <div id="matrixMessage" class="matrix-message" hidden></div>
+        </div>
+      </div>
+
+      <div id="cellTooltip" class="cell-tooltip" role="tooltip" hidden></div>
+
+      <details class="header-card"><summary><span><span class="eyebrow">FILE FORMAT</span><strong>Safetensors header</strong></span><span>View header +</span></summary><div class="header-info"><span id="headerStats"></span> The first 8 bytes store the header length. Each tensor's <code>data_offsets</code> is relative to the end of the header.</div><button id="headerFormat" class="outline-button header-format" type="button">Pretty-print JSON</button><pre id="rawHeader"></pre></details>
+    </section>
+  </main>
+  <script src="safetensors.js"></script>
+<script src="model-navigation.js"></script>
+</body>
+</html>

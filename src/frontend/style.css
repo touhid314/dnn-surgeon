@@ -1,0 +1,297 @@
+:root {
+  --bg: #f4f5f7;
+  --panel: #ffffff;
+  --canvas-bg: #fbfbfc;
+  --border: #dcdfe4;
+  --text: #1f2430;
+  --dim: #6b7280;
+  --accent: #3454d1;
+  --accent-soft: #eef1fc;
+  --accent2: #b5502e;
+  --accent2-soft: #f8ece6;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: "Segoe UI", system-ui, sans-serif;
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+header {
+  padding: 14px 20px;
+  border-bottom: 1px solid var(--border);
+  background: var(--panel);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.header-row {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+h1 {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 600;
+}
+
+.explorer-link {
+  color: var(--accent);
+  font-size: 12px;
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.model-picker {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--dim);
+}
+
+.model-picker select {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  color: var(--text);
+  padding: 5px 8px;
+  border-radius: 6px;
+  font-size: 13px;
+}
+
+.model-summary {
+  font-size: 12px;
+  color: var(--dim);
+}
+
+.model-error {
+  font-size: 12px;
+  color: var(--accent2);
+  background: var(--accent2-soft);
+  padding: 3px 10px;
+  border-radius: 6px;
+}
+
+.legend {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  color: var(--dim);
+}
+
+/* Continuous colorbar for the diverging weight/bias scale. The stops must stay in
+   sync with colorForValue() in app.js: neg -> neutral base -> pos. */
+.colorbar {
+  position: relative;
+  width: 150px;
+  height: 11px;
+  border-radius: 2px;
+  border: 1px solid var(--border);
+  background: linear-gradient(
+    to right,
+    rgb(181, 80, 46) 0%,
+    rgb(230, 232, 236) 50%,
+    rgb(52, 84, 209) 100%
+  );
+}
+
+.colorbar-tick {
+  position: absolute;
+  left: 50%;
+  top: -2px;
+  bottom: -2px;
+  width: 1px;
+  background: var(--dim);
+}
+
+.colorbar-end {
+  font-family: "Consolas", "SF Mono", monospace;
+  font-size: 10px;
+}
+
+.legend-note {
+  margin-left: 10px;
+  padding-left: 10px;
+  border-left: 1px solid var(--border);
+}
+
+button {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  color: var(--text);
+  padding: 5px 12px;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 12px;
+}
+button:hover { border-color: var(--accent); color: var(--accent); }
+
+main {
+  flex: 1;
+  display: flex;
+  overflow: hidden;
+}
+
+.canvas-wrap {
+  flex: 1;
+  position: relative;
+  overflow: hidden;
+  background: var(--canvas-bg);
+  background-image: radial-gradient(var(--border) 1px, transparent 1px);
+  background-size: 22px 22px;
+}
+
+.net-svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+  cursor: grab;
+}
+.net-svg.dragging { cursor: grabbing; }
+
+.zoom-controls {
+  position: absolute;
+  right: 16px;
+  bottom: 16px;
+  display: flex;
+  gap: 6px;
+}
+.zoom-controls button {
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  font-size: 15px;
+  line-height: 1;
+}
+.zoom-controls #zoomReset { width: auto; padding: 0 10px; font-size: 12px; }
+
+.neuron {
+  cursor: pointer;
+  stroke: var(--border);
+  stroke-width: 1.5;
+}
+.neuron.selected {
+  stroke: var(--text);
+  stroke-width: 2.5;
+}
+.neuron.related {
+  stroke: var(--accent);
+  stroke-width: 2.5;
+}
+
+/* Canvas text is sized in diagram units, so it grows as you zoom in. */
+.neuron-label {
+  font-size: 10px;
+  fill: var(--dim);
+  text-anchor: middle;
+  pointer-events: none;
+}
+
+.col-label {
+  font-size: 12px;
+  fill: var(--dim);
+  text-anchor: middle;
+  font-weight: 600;
+}
+
+.edge {
+  fill: none;
+  pointer-events: none; /* clicks are handled by the fat .edge-hit copy */
+}
+.edge.dimmed {
+  opacity: 0.08;
+}
+.edge.highlighted {
+  opacity: 1;
+}
+.edge.selected {
+  stroke: var(--text) !important;
+  stroke-width: 2.5 !important;
+}
+
+/* Invisible wide copy of each connection, purely to give hairline strokes a
+   clickable hit area. */
+.edge-hit {
+  fill: none;
+  stroke: transparent;
+  stroke-width: 10;
+  pointer-events: stroke;
+  cursor: pointer;
+}
+
+/* Weight values printed on each connection past a zoom threshold. The light stroke
+   under the glyphs (paint-order: stroke) keeps them readable over the lines. */
+/* Deliberately tiny in diagram units: these only appear once you're zoomed in past
+   WEIGHT_LABEL_MIN_SCALE, where the zoom multiplies them up to a readable size. */
+.edge-label {
+  font-size: 1.6px;
+  font-family: "Consolas", "SF Mono", monospace;
+  fill: var(--text);
+  text-anchor: middle;
+  pointer-events: none;
+  /* em so the halo tracks the text rather than swamping it */
+  stroke: var(--canvas-bg);
+  stroke-width: 0.3em;
+  paint-order: stroke;
+}
+.edge-label .val {
+  font-size: 1em;
+  fill: var(--dim);
+}
+/* Selection emphasises weight/contrast only -- never size, so clicking a connection
+   doesn't make its label jump. */
+.edge-label.selected {
+  font-weight: 700;
+  fill: var(--text);
+}
+
+.detail {
+  width: 320px;
+  border-left: 1px solid var(--border);
+  padding: 16px;
+  overflow-y: auto;
+  background: var(--panel);
+}
+.detail h2 { font-size: 13px; margin: 0 0 10px; color: var(--dim); text-transform: uppercase; letter-spacing: 0.05em; font-weight: 600; }
+.detail h2:not(:first-child) { margin-top: 20px; }
+
+.weight-id {
+  font-family: "Consolas", "SF Mono", monospace;
+  font-size: 15px;
+  font-weight: 600;
+  margin-bottom: 8px;
+}
+.weight-id .of { color: var(--dim); font-weight: 400; font-size: 11px; }
+
+.wid {
+  font-family: "Consolas", "SF Mono", monospace;
+  color: var(--dim);
+  font-size: 10px;
+  margin-right: 4px;
+}
+
+.weight-value {
+  font-family: "Consolas", "SF Mono", monospace;
+  font-size: 22px;
+  font-weight: 600;
+  margin: 10px 0;
+  letter-spacing: -0.02em;
+}
+.weight-value.pos { color: var(--accent); }
+.weight-value.neg { color: var(--accent2); }
+
+.neuron-info { font-size: 12px; line-height: 1.5; }
+.neuron-info .stat { display: flex; justify-content: space-between; color: var(--dim); }
+.neuron-info .src-row { display: flex; justify-content: space-between; border-bottom: 1px solid var(--border); padding: 2px 0; }
+.hint { color: var(--dim); font-size: 12px; }
