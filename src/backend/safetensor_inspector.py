@@ -117,17 +117,19 @@ def _display_value(raw: bytes, dtype: str):
 
 def read_matrix(
     path: Path, manifest: dict, name: str, row: int, col: int,
-    rows: int, cols: int, prefix: list[int],
+    rows: int, cols: int, prefix: list[int], flatten: bool = False,
 ) -> dict:
     tensor = get_tensor(manifest, name)
     dtype = tensor["dtype"]
     if dtype not in DTYPE_SIZES:
         raise HTTPException(status_code=400, detail=f"Numeric display is unavailable for dtype {dtype}; raw bytes can still be downloaded")
     shape = tensor["shape"]
-    leading_shape = shape[:-2] if len(shape) > 2 else []
+    leading_shape = shape[:-2] if len(shape) > 2 and not flatten else []
     if len(prefix) != len(leading_shape) or any(index < 0 or index >= size for index, size in zip(prefix, leading_shape)):
         raise HTTPException(status_code=400, detail="Invalid leading coordinates")
     matrix_rows, matrix_cols = shape[-2:] if len(shape) >= 2 else (1, shape[0] if shape else 1)
+    if flatten and len(shape) > 2:
+        matrix_rows = math.prod(shape[:-1])
     if row >= matrix_rows or col >= matrix_cols:
         raise HTTPException(status_code=400, detail="Matrix position is outside the tensor")
 
@@ -152,6 +154,12 @@ def read_matrix(
                 raw = data[column_index * width:(column_index + 1) * width]
                 flat_index = flat_start + column_index
                 coords = prefix + [row_index, col + column_index] if len(shape) >= 2 else ([col + column_index] if shape else [])
+                if flatten and len(shape) > 2:
+                    remaining = flat_index
+                    coords = []
+                    for size in reversed(shape):
+                        coords.insert(0, remaining % size)
+                        remaining //= size
                 entries.append({
                     "index": flat_index,
                     "coordinates": coords,

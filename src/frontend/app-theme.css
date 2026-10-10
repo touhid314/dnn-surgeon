@@ -1,0 +1,52 @@
+/* Neutral application chrome; color in diagrams communicates model structure. */
+:root{color-scheme:dark;--bg:#1b1b1b;--panel:#242424;--panel2:#2d2d2d;--line:#414141;--text:#f1f1f1;--muted:#ababab;--accent:#dddddd;--accent-dim:#414141;--mint:#88c9af;--orange:#e8b18d}
+body,.desktop-app{background:var(--bg);color:var(--text)}
+button,input,select,textarea{color-scheme:dark}a{color:var(--accent)}a:hover{color:#ffffff}
+.desktop-app .app-menubar,.desktop-app .app-statusbar,.topbar{background:#232323;border-color:var(--line)}
+.desktop-app .app-name,.desktop-app .app-menu summary{color:var(--text)}
+.desktop-app .app-menu[open] summary,.desktop-app .app-menu summary:hover{background:#383838}
+.desktop-app .menu-items{background:var(--panel);border-color:var(--line);box-shadow:0 5px 18px #00000014}
+.desktop-app .menu-items a,.desktop-app .menu-items button{color:var(--text)}
+.desktop-app .menu-items a:hover,.desktop-app .menu-items button:hover,.desktop-app .menu-items button:focus-visible{background:#383838}.desktop-app .menu-items hr{border-color:var(--line)}
+.desktop-app .map-heading,.desktop-app .zoom-toolbar,.desktop-app .inspector-heading{background:#272727;border-color:var(--line);color:var(--text)}
+.desktop-app .architecture-map,.desktop-app .details{background:var(--panel);border-color:var(--line)}
+.desktop-app .app-menubar select,.desktop-app input,.desktop-app select,.sidebar select,.sidebar input,.file-card select,.matrix-toolbar input,.source-picker select,.field{background:#292929;color:var(--text);border-color:#4b4b4b}
+.desktop-app .document-tabs a{color:var(--muted)}.desktop-app .document-tabs .active,.desktop-app .document-tabs a:hover{background:#3a3a3a;color:#f1f1f1}
+.desktop-app .muted,.desktop-app .eyebrow,.desktop-app .badge,.desktop-app .library-caption,.desktop-app .library-heading span,.desktop-app small,.desktop-app .facts span{color:var(--muted)}
+.desktop-app .secondary,.desktop-app .zoom-toolbar button,.desktop-app .popup-actions button,.utility-heading button,.heading-actions button,.outline-button,.controls-panel button,.matrix-toolbar button{background:#292929;color:#e3e3e3;border:1px solid #4b4b4b}
+.desktop-app button,.desktop-app .button{background:#404040;color:#f1f1f1}.desktop-app .secondary,.desktop-app .zoom-toolbar button,.desktop-app .popup-actions button,.desktop-app .menu-items button,.utility-heading button{background:#292929;color:#e3e3e3}
+.desktop-app button:hover:not(:disabled),.desktop-app .button:hover{filter:brightness(1.12)}
+.desktop-app .tensor{border-color:var(--line)}.desktop-app .tensor p{color:var(--muted)}
+.desktop-app #blockFlow span,.desktop-app .source-view pre{background:#202020;color:#bcbcbc}
+.desktop-app #componentDialog,.desktop-app .utility-dialog,.desktop-app #weightDialog{background:var(--panel);color:var(--text);border-color:#505050;box-shadow:0 12px 50px #00000066}
+.desktop-app dialog::backdrop{background:#00000099}.desktop-app .utility-heading{border-color:var(--line)}
+.architecture-viewport,.desktop-app #overviewPanel .architecture-viewport{background:#1e1e1e;border-color:var(--line)}
+.architecture-canvas{background:radial-gradient(#393939 .8px,transparent .8px);background-size:20px 20px}
+.architecture-block>rect{fill:#292929;stroke:#565656}.architecture-stage.stack>rect{fill:#2c2c3c;stroke:#69698b}.architecture-stage.vision-stack>rect{fill:#253331;stroke:#557c73}.architecture-stage.junction>rect{fill:#303035}
+.desktop-app .architecture-block.io-input>rect{fill:#203b32;stroke:#8bd9b3;stroke-width:1.8;stroke-dasharray:5 3}
+.desktop-app .architecture-block.io-output>rect{fill:#413025;stroke:#f1b78c;stroke-width:1.8;stroke-dasharray:5 3}
+.desktop-app .architecture-block.io-input .stage-title{fill:#a8edc9}.desktop-app .architecture-block.io-output .stage-title{fill:#ffd2ab}
+.desktop-app .architecture-block.io-input.selected>rect,.desktop-app .architecture-block.io-input:hover>rect{fill:#294d40;stroke:#b6f5d3}
+.desktop-app .architecture-block.io-output.selected>rect,.desktop-app .architecture-block.io-output:hover>rect{fill:#563d2c;stroke:#ffdbba}
+.architecture-stage .inner-stage{fill:#292929;stroke:#51515c}
+.stage-title,.residual-op-label,.output-label{fill:#e5e5ed}.stage-subtitle,.inner-label,.lane-label,.edge-label{fill:#aaaabd}.architecture-edge,.block-main-path{stroke:#8e96ac}
+.residual-skip{stroke:#a0a4de}.skip-label{fill:#b4b6e8}.sum-node{fill:#292929;stroke:#a0a4de}.sum-label{fill:#babceb}.branch-dot{fill:#a1a7b7}
+.component-atom:hover rect,.component-atom:focus rect,.component-atom.selected rect{fill:#3c4056;stroke:#a4afeb}.residual-addition:hover circle,.residual-addition:focus circle{fill:#3c4056}
+.tensor-shape-label.shape-input{fill:#8bd9b3}.tensor-shape-label.shape-output{fill:#f1b78c}.component-shapes .shape-input{color:#8bd9b3}.component-shapes .shape-output{color:#f1b78c}
+.block-formula-content{color:#e1e1ea}.component{background:#292929;color:var(--text);border-color:var(--line)}.component:hover,.component.active{background:#3c4056;border-color:#939ecb}
+.architecture-panel:fullscreen{background:var(--panel)}
+.desktop-app .open-form,.desktop-app .model-card{background:var(--panel);border-color:var(--line)}.desktop-app .open-form label{color:var(--text)}
+.desktop-app .error,.error{background:#402727;color:#f0b0a8;border-color:#77534d}
+/* Existing matrix/terrain tools share the same neutral surfaces inside dialogs. */
+.intro{background:#202020}.file-card,.sidebar,.explanation,.selection,.controls-panel,.output-panel{background:#292929;border-color:var(--line)}.file-card{box-shadow:0 3px 12px #00000008}
+.search-wrap{background:#2b2b2b;border-color:var(--line)}.search-wrap input{color:var(--text)}
+.tensor-item{color:var(--text)}.tensor-item:hover{background:#353535}.tensor-item.active{background:#3b3b3b;border-color:#696969}
+.primary-button,.selection button,.controls-panel button.primary{background:#404040;color:#f1f1f1;border-color:#404040}.primary-button:hover,.selection button:hover:not(:disabled){background:#555555}
+.matrix-frame{background:#202020}.matrix-cell{background:#292929;color:#a1d9bd;border-color:#3a3a3a}.matrix-cell.shaded{background:#2c2c2c}.matrix-cell.negative{color:#efba98}.matrix-cell:hover,.matrix-cell:focus-visible{background:#414141;outline-color:#a0a0a0}
+.matrix-column-headers,.matrix-row-headers,.matrix-corner{background:#333333;border-color:var(--line)}.matrix-column-header,.matrix-row-header,.matrix-corner{color:#bdbdbd;border-color:var(--line)}
+.cell-tooltip{background:#292929;color:var(--text);border-color:#686868;box-shadow:0 8px 22px #00000020}.tooltip-title{color:#dddddd}.tooltip-line strong{color:var(--text)}
+.header-card pre,.matrix-message{background:#2b2b2b;color:#c9c9c9;border-color:var(--line)}
+.heading-actions button:hover:not(:disabled),.outline-button:hover{background:#3b3b3b;color:var(--text)}
+.stats div,.token-chip{background:#2e2e2e;border-color:var(--line)}.token-chip span,.cycle-heading{color:#bdbdbd}.progress-track{background:#3a3a3a}
+/* Terrain colors continue to encode signed weight values, not application chrome. */
+.stage{box-shadow:none;border-color:#505050}

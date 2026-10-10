@@ -1,10 +1,12 @@
+import { WeightLinePlot } from './weight-line-plot.js';
+import { TerrainAxes } from './terrain-axes.js';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 
 const el = Object.fromEntries([
   'fileSelect', 'tensorCount', 'search', 'tensorList', 'tensorName', 'tensorInfo',
   'backButton', 'resetButton', 'error', 'scene', 'regionLabel', 'coverageLabel',
-  'loading', 'hoverInfo', 'zoomButton', 'selectionInfo', 'axisRow', 'axisCol', 'readDescription', 'spatialLabel'
+  'loading', 'hoverInfo', 'zoomButton', 'selectionInfo', 'axisRow', 'axisCol', 'readDescription', 'selectionPanel'
 ].map(id => [id, document.getElementById(id)]));
 
 const state = {
@@ -31,13 +33,14 @@ function showError(message) { el.error.textContent = message; el.error.hidden = 
 function clearError() { el.error.hidden = true; }
 
 const scene = new THREE.Scene();
-scene.background = new THREE.Color(0x101d27);
+scene.background = new THREE.Color(0x202020);
 const camera = new THREE.PerspectiveCamera(43, 1, 0.1, 1000);
 camera.up.set(0, 0, 1);
 camera.position.set(105, 115, 88);
 const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false });
 renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
 renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.localClippingEnabled = true;
 el.scene.append(renderer.domElement);
 const controls = new OrbitControls(camera, renderer.domElement);
 controls.enableDamping = true;
@@ -46,20 +49,22 @@ controls.maxPolarAngle = Math.PI * 0.49;
 controls.minDistance = 30;
 controls.maxDistance = 360;
 controls.target.set(0, 0, 0);
-const ambient = new THREE.HemisphereLight(0xc7f5ef, 0x152535, 2.1);
+const ambient = new THREE.HemisphereLight(0xeeeeee, 0x282828, 2.1);
 ambient.position.set(0, 0, 100);
 scene.add(ambient);
 const sunlight = new THREE.DirectionalLight(0xfff0d6, 2.2);
 sunlight.position.set(-45, 35, 100);
 scene.add(sunlight);
-const grid = new THREE.GridHelper(124, 12, 0x5a8081, 0x344d57);
+const grid = new THREE.GridHelper(124, 12, 0x777777, 0x454545);
 grid.rotation.x = Math.PI / 2;
 grid.position.z = 0;
 grid.material.depthTest = true;
 grid.material.depthWrite = false;
 grid.renderOrder = -1;
 scene.add(grid);
+const terrainAxes = new TerrainAxes(scene);
 const material = new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide, roughness: 0.86, metalness: 0.02, transparent: false, opacity: 1, depthWrite: true });
+material.clippingPlanes = [new THREE.Plane(new THREE.Vector3(0, 0, 1), HEIGHT), new THREE.Plane(new THREE.Vector3(0, 0, -1), HEIGHT)];
 const pickLineMaterial = new THREE.LineBasicMaterial({ visible: false });
 const marker = new THREE.Mesh(new THREE.SphereGeometry(1.3, 12, 8), new THREE.MeshBasicMaterial({ color: 0xffefd2 }));
 marker.visible = false;
@@ -70,6 +75,17 @@ let terrainMesh = null;
 let terrainPick = null;
 
 let compactView = null;
+function resetCamera() {
+  const damping = controls.enableDamping;
+  controls.enableDamping = false;
+  camera.position.set(...(el.scene.clientWidth < 600 ? [165, 180, 140] : [105, 115, 88]));
+  controls.target.set(0, 0, 0);
+  controls.update();
+  // Drain any orbit motion before fixing the comparison viewpoint.
+  camera.position.set(...(el.scene.clientWidth < 600 ? [165, 180, 140] : [105, 115, 88]));
+  controls.update();
+  controls.enableDamping = damping;
+}
 function resizeScene() {
   const width = el.scene.clientWidth;
   const height = el.scene.clientHeight;
@@ -90,7 +106,7 @@ resizeScene();
 function animate() {
   requestAnimationFrame(animate);
   controls.update();
-  renderer.render(scene, camera);
+  if (state.tensor?.shape.length !== 1) { terrainAxes.updateLabels(camera, el.scene.clientHeight); renderer.render(scene, camera); }
 }
 animate();
 
@@ -109,13 +125,21 @@ function clearMesh() {
 
 function buildSurface(data) {
   clearMesh();
+  terrainAxes.group.visible = true;
+  const ticks = terrainAxes.update(state.surfaceScale, WIDTH, DEPTH, HEIGHT, data.region);
+  el.scene.dataset.zRange = JSON.stringify([state.surfaceScale.z_min, state.surfaceScale.z_max]);
+  el.scene.dataset.zTicks = JSON.stringify(ticks);
+  el.scene.setAttribute('aria-label', `3D weight terrain. X: columns; Y: rows; Z: weight value. Z ticks: ${ticks.join(', ')}.`);
   const [rawRows, rawCols] = data.grid_shape;
   const rows = Math.max(rawRows, 2);
   const cols = Math.max(rawCols, 2);
   const positions = new Float32Array(rows * cols * 3);
   const colors = new Float32Array(rows * cols * 3);
   const indices = new Uint32Array((rows - 1) * (cols - 1) * 6);
-  const maxAbs = Math.max(Math.abs(data.summary.mean_min), Math.abs(data.summary.mean_max), 1e-12);
+  const maxAbs = Math.max(Math.abs(state.surfaceScale.z_min), Math.abs(state.surfaceScale.z_max), 1e-12);
+  const valueZ = value => -HEIGHT + 2 * HEIGHT * (value-state.surfaceScale.z_min) / (state.surfaceScale.z_max-state.surfaceScale.z_min);
+  grid.position.z = valueZ(0);
+  grid.visible = state.surfaceScale.z_min <= 0 && state.surfaceScale.z_max >= 0;
   const neutral = new THREE.Color(0x6d8993);
   const positive = new THREE.Color(0x67f1bc);
   const negative = new THREE.Color(0xf6a06c);
@@ -135,7 +159,7 @@ function buildSurface(data) {
       const at = (row * cols + col) * 3;
       positions[at] = x;
       positions[at + 1] = y;
-      positions[at + 2] = (value / maxAbs) * HEIGHT;
+      positions[at + 2] = valueZ(value);
       tint.copy(neutral).lerp(value < 0 ? negative : positive, Math.min(1, Math.abs(value) / maxAbs));
       colors[at] = tint.r;
       colors[at + 1] = tint.g;
@@ -162,69 +186,34 @@ function buildSurface(data) {
   scene.add(terrainMesh);
 }
 
+const linePlot = new WeightLinePlot(el.scene, {
+  hover: showPointHover,
+  select: point => { state.selected = point; describeSelection(point); },
+  zoom: region => { state.history.push(state.region); loadRegion(region); }
+});
+function setValueRange(range) {
+  state.valueRange=[...range];
+  state.plotScale={y_min:range[0],y_max:range[1]};
+  state.surfaceScale={z_min:range[0],z_max:range[1]};
+  document.getElementById('valueMin').value=range[0];
+  document.getElementById('valueMax').value=range[1];
+}
+function redrawValueRange(range) {
+  if(!state.terrain)return;
+  setValueRange(range);clearSelection();clearError();
+  if(state.tensor.shape.length===1)buildCurve(state.terrain);else buildSurface(state.terrain);
+}
+document.getElementById('valueRangeForm').addEventListener('submit',event=>{
+  event.preventDefault();
+  const minimum=Number(document.getElementById('valueMin').value),maximum=Number(document.getElementById('valueMax').value);
+  if(!Number.isFinite(minimum)||!Number.isFinite(maximum)||minimum>=maximum){showError('Minimum value must be less than maximum value.');return;}
+  redrawValueRange([minimum,maximum]);
+});
+document.getElementById('valueRangeAuto').addEventListener('click',()=>{if(state.defaultRange)redrawValueRange(state.defaultRange);});
 function buildCurve(data) {
   clearMesh();
-  const count = data.grid_shape[1];
-  const maxAbs = Math.max(Math.abs(data.summary.mean_min), Math.abs(data.summary.mean_max), 1e-12);
-  const neutral = new THREE.Color(0x6d8993);
-  const positive = new THREE.Color(0x67f1bc);
-  const negative = new THREE.Color(0xf6a06c);
-  const points = [];
-  const pointColors = [];
-  for (let col = 0; col < count; col++) {
-    const center = (data.col_edges[col] + data.col_edges[col + 1]) / 2;
-    const x = ((center - data.region[2]) / (data.region[3] - data.region[2]) - 0.5) * WIDTH;
-    const value = data.values[0][col];
-    points.push(new THREE.Vector3(x, 0, (value / maxAbs) * HEIGHT));
-    pointColors.push(neutral.clone().lerp(value < 0 ? negative : positive, Math.min(1, Math.abs(value) / maxAbs)));
-  }
-
-  let geometry;
-  if (count === 1) {
-    geometry = new THREE.SphereGeometry(1.4, 12, 8);
-    geometry.translate(points[0].x, 0, points[0].z);
-    const colors = new Float32Array(geometry.attributes.position.count * 3);
-    for (let i = 0; i < geometry.attributes.position.count; i++) pointColors[0].toArray(colors, i * 3);
-    geometry.setAttribute('color', new THREE.BufferAttribute(colors, 3));
-  } else {
-    // The tube centerline connects every sampled value without smoothing it.
-    const sides = 8;
-    const radius = 0.65;
-    const positions = new Float32Array(count * (sides + 1) * 3);
-    const colors = new Float32Array(positions.length);
-    const indices = new Uint32Array((count - 1) * sides * 6);
-    const tangent = new THREE.Vector3();
-    const sideways = new THREE.Vector3();
-    for (let i = 0; i < count; i++) {
-      tangent.subVectors(points[Math.min(i + 1, count - 1)], points[Math.max(i - 1, 0)]).normalize();
-      sideways.set(-tangent.z, 0, tangent.x);
-      for (let side = 0; side <= sides; side++) {
-        const angle = side * Math.PI * 2 / sides;
-        const at = (i * (sides + 1) + side) * 3;
-        positions[at] = points[i].x + sideways.x * Math.sin(angle) * radius;
-        positions[at + 1] = Math.cos(angle) * radius;
-        positions[at + 2] = points[i].z + sideways.z * Math.sin(angle) * radius;
-        pointColors[i].toArray(colors, at);
-      }
-    }
-    let at = 0;
-    for (let i = 0; i < count - 1; i++) {
-      for (let side = 0; side < sides; side++) {
-        const a = i * (sides + 1) + side;
-        const b = a + sides + 1;
-        indices.set([a, b, a + 1, a + 1, b, b + 1], at);
-        at += 6;
-      }
-    }
-    geometry = new THREE.BufferGeometry();
-    geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
-    geometry.setAttribute('color', new THREE.BufferAttribute(colors, 3));
-    geometry.setIndex(new THREE.BufferAttribute(indices, 1));
-    geometry.computeVertexNormals();
-  }
-  terrainMesh = new THREE.Mesh(geometry, material);
-  if (count > 1) terrainPick = new THREE.Line(new THREE.BufferGeometry().setFromPoints(points), pickLineMaterial);
-  scene.add(terrainMesh);
+  terrainAxes.group.visible = false;
+  linePlot.setData(data, state.matrixCols, state.plotScale);
 }
 
 function renderTensorList() {
@@ -262,6 +251,8 @@ function clearSelection() {
   state.selected = null;
   marker.visible = false;
   el.zoomButton.disabled = true;
+  el.selectionPanel.hidden = true;
+  el.selectionPanel.open = false;
   el.selectionInfo.textContent = state.tensor?.shape.length === 1
     ? 'Click the curve to inspect its source indices.'
     : 'Click a point on the terrain to inspect its source rows and columns.';
@@ -273,16 +264,38 @@ function updateRegionLabels(data) {
   el.regionLabel.textContent = whole ? 'Whole tensor' : state.tensor.shape.length === 1
     ? `Indices ${rangeText(state.region[2], state.region[3])}`
     : `Rows ${rangeText(state.region[0], state.region[1])} · columns ${rangeText(state.region[2], state.region[3])}`;
-  const widestRow = Math.max(...data.row_edges.slice(1).map((edge, i) => edge - data.row_edges[i]));
-  const widestCol = Math.max(...data.col_edges.slice(1).map((edge, i) => edge - data.col_edges[i]));
-  const binSize = widestRow * widestCol;
-  const pointName = state.tensor.shape.length === 1 ? 'curve point' : 'terrain point';
-  el.coverageLabel.textContent = binSize === 1
-    ? `Each ${pointName} is one exact weight.`
-    : `Each ${pointName} averages nearby weights (up to ${fmt(binSize)} per point). All ${fmt(data.covered_values)} values are included.`;
+  el.coverageLabel.textContent = 'Every plotted point is one exact weight.';
+  document.getElementById('plotRowStart').value = state.region[0];
+  document.getElementById('plotColStart').value = state.region[2];
+  document.getElementById('plotRegionInfo').textContent = state.tensor.shape.length === 1
+    ? `Exact indices ${state.region[2]}-${state.region[3]-1} / ${fmt(state.matrixCols)}`
+    : `Exact rows ${state.region[0]}-${state.region[1]-1}, columns ${state.region[2]}-${state.region[3]-1} / ${fmt(state.matrixRows)} x ${fmt(state.matrixCols)}`;
+  if (state.tensor.shape.length > 2) document.getElementById('plotRegionInfo').textContent += `; rows combine [${state.tensor.shape.slice(0, -1).join(' x ')}], columns = last dimension`;
+  for(const button of document.querySelectorAll('[data-tile-direction]')){
+    const direction=button.dataset.tileDirection;
+    button.disabled=direction==='row-prev'?state.region[0]===0:direction==='row-next'?state.region[1]===state.matrixRows:direction==='col-prev'?state.region[2]===0:state.region[3]===state.matrixCols;
+  }
   el.backButton.disabled = state.history.length === 0;
 }
 
+function initialPlotRegion(){return [0,Math.min(state.matrixRows,192),0,Math.min(state.matrixCols,state.tensor.shape.length===1?262144:192)];}
+function goToPlotTile(row,col){
+  if(!state.tensor)return;
+  if(!Number.isSafeInteger(row)||!Number.isSafeInteger(col)||row<0||col<0||row>=state.matrixRows||col>=state.matrixCols){showError('Enter row and column indices within this tensor.');return;}
+  state.history.push(state.region);linePlot.xView=null;
+  loadRegion([row,Math.min(state.matrixRows,row+192),col,Math.min(state.matrixCols,col+(state.tensor.shape.length===1?262144:192))]);
+}
+document.getElementById('plotRegionForm').addEventListener('submit',event=>{event.preventDefault();goToPlotTile(Number(document.getElementById('plotRowStart').value),Number(document.getElementById('plotColStart').value));});
+for(const button of document.querySelectorAll('[data-tile-direction]'))button.addEventListener('click',()=>{
+  const direction=button.dataset.tileDirection;
+  let row=state.region[0],col=state.region[2];
+  const rowSpan=state.region[1]-state.region[0],colSpan=state.region[3]-state.region[2];
+  if(direction==='row-prev')row=Math.max(0,row-rowSpan);
+  if(direction==='row-next')row=state.region[1];
+  if(direction==='col-prev')col=Math.max(0,col-colSpan);
+  if(direction==='col-next')col=state.region[3];
+  goToPlotTile(row,col);
+});
 async function loadRegion(region) {
   if (!state.tensor) return;
   const request = ++state.request;
@@ -291,15 +304,23 @@ async function loadRegion(region) {
   el.loading.hidden = false;
   clearError();
   try {
-    const data = await getJson(api('/api/safetensors/terrain', {
+    const data = await getJson(api('/api/safetensors/plot-values', {
       file: state.file, name: state.tensor.name,
       row_start: region[0], row_end: region[1], col_start: region[2], col_end: region[3],
-      grid_rows: 128, grid_cols: state.tensor.shape.length === 1 ? Math.min(state.matrixCols, 4096) : 128,
-      prefix: state.prefix.join(',')
+      prefix: state.prefix.join(','), flatten: true
     }));
     if (request !== state.request) return;
     state.region = region;
     state.terrain = data;
+    if (!state.defaultRange) {
+      const minimum=data.tensor_summary.raw_min,maximum=data.tensor_summary.raw_max;
+      state.defaultRange=[2*minimum,2*maximum];
+      if(state.defaultRange[0]===state.defaultRange[1]){
+        const padding=Math.max(Math.abs(state.defaultRange[0])*0.05,1e-6);
+        state.defaultRange=[state.defaultRange[0]-padding,state.defaultRange[1]+padding];
+      }
+    }
+    setValueRange(state.valueRange || state.defaultRange);
     if (state.tensor.shape.length === 1) buildCurve(data);
     else buildSurface(data);
     updateRegionLabels(data);
@@ -313,20 +334,33 @@ async function loadRegion(region) {
 
 function selectTensor(tensor) {
   state.tensor = tensor;
-  state.prefix = tensor.shape.slice(0, -2).map(() => 0);
+  state.defaultRange = null;
+  state.valueRange = null;
+  linePlot.xView = null;
+  state.prefix = [];
   [state.matrixRows, state.matrixCols] = tensor.shape.length >= 2
-    ? tensor.shape.slice(-2) : [1, tensor.shape[0] || 1];
+    ? [tensor.shape.slice(0, -1).reduce((a, b) => a * b, 1), tensor.shape.at(-1)] : [1, tensor.shape[0] || 1];
   state.history = [];
-  state.region = [0, state.matrixRows, 0, state.matrixCols];
+  state.region = initialPlotRegion();
   el.tensorName.textContent = tensor.name;
-  el.tensorInfo.textContent = `${tensor.dtype} · shape [${tensor.shape.join(', ')}] · ${fmt(tensor.elements)} weights`;
+  document.getElementById('positionLabel').textContent = `${state.manifest.tensors.indexOf(tensor) + 1} / ${state.manifest.tensors.length}`;
+  document.getElementById('terrainType').textContent = `Type ${tensor.dtype}`;
+  document.getElementById('terrainShape').textContent = `Shape [${tensor.shape.join(', ')}]`;
+  const sizeDivisor = tensor.bytes >= 1024 ** 3 ? 1024 ** 3 : tensor.bytes >= 1024 ** 2 ? 1024 ** 2 : tensor.bytes >= 1024 ? 1024 : 1;
+  const sizeUnit = {1: 'B', 1024: 'KiB', 1048576: 'MiB', 1073741824: 'GiB'}[sizeDivisor];
+  document.getElementById('terrainSize').textContent = `Size ${sizeDivisor === 1 ? tensor.bytes : (tensor.bytes / sizeDivisor).toFixed(2)} ${sizeUnit}`;
+
   const isCurve = tensor.shape.length === 1;
-  el.spatialLabel.textContent = isCurve ? 'SPATIAL VIEW / INDEX × VALUE' : 'SPATIAL VIEW / ROW × COLUMN × VALUE';
+  el.scene.classList.toggle('flat-plot', isCurve);
+  renderer.domElement.hidden = isCurve;
+  linePlot.canvas.hidden = !isCurve;
+  controls.enabled = !isCurve;
+  if (!isCurve) resetCamera();
   el.axisRow.hidden = isCurve;
-  el.axisCol.textContent = isCurve ? 'INDEX POSITION →' : 'COLUMN POSITION →';
+  el.axisCol.textContent = isCurve ? 'Index' : 'Columns';
   el.readDescription.textContent = isCurve
-    ? 'Index sets X position and signed weight sets Z height above or below the fixed Z = 0 grid. The curve includes every value. Click it, then zoom into an area to resolve individual weights.'
-    : 'Columns and rows set X and Y position. Mean signed weight sets Z height above or below the fixed Z = 0 grid; color shows its sign. The overview includes every value. Click the surface, then zoom into that area to resolve individual weights.';
+    ? 'Index is horizontal; weight value is vertical. Every point is an exact weight.'
+    : 'Columns and rows set X and Y position. Each vertex height is one exact weight; navigate tiles to inspect any part of the tensor.';
   renderTensorList();
   loadRegion(state.region);
 }
@@ -334,6 +368,8 @@ function selectTensor(tensor) {
 async function loadFile(path) {
   const request = ++state.request;
   state.file = path;
+  state.plotScale = null;
+  state.surfaceScale = null;
   state.tensor = null;
   clearMesh();
   clearError();
@@ -341,6 +377,11 @@ async function loadFile(path) {
     const manifest = await getJson(api('/api/safetensors/manifest', { file: path }));
     if (request !== state.request) return;
     state.manifest = manifest;
+    const totalTensorBytes = manifest.tensors.reduce((sum, tensor) => sum + tensor.bytes, 0);
+    const unit = totalTensorBytes >= 1024 ** 3 ? 'GiB' : totalTensorBytes >= 1024 ** 2 ? 'MiB' : totalTensorBytes >= 1024 ? 'KiB' : 'B';
+    const divisor = {GiB: 1024 ** 3, MiB: 1024 ** 2, KiB: 1024, B: 1}[unit];
+    document.getElementById('totalTensorSize').textContent = `${divisor === 1 ? totalTensorBytes : (totalTensorBytes / divisor).toFixed(2)} ${unit}`;
+    document.getElementById('totalTensorSize').title = `Total tensor data: ${fmt(totalTensorBytes)} bytes`;
     el.search.value = '';
     renderTensorList();
     const preferredTensor = new URLSearchParams(location.search).get('tensor');
@@ -402,17 +443,19 @@ function describeSelection(point) {
     grid.append(key, detail);
   }
   el.selectionInfo.replaceChildren(grid);
+  el.selectionPanel.hidden = false;
+  el.selectionPanel.open = true;
   el.zoomButton.disabled = count === 1 || point.bounds.every((value, index) => value === state.region[index]);
   if (count === 1) {
     const request = ++state.selectionRequest;
     getJson(api('/api/safetensors/matrix', {
       file: state.file, name: state.tensor.name,
-      row: rowStart, col: colStart, rows: 1, cols: 1, prefix: state.prefix.join(',')
+      row: rowStart, col: colStart, rows: 1, cols: 1, prefix: state.prefix.join(','), flatten: true
     })).then(data => {
       if (request !== state.selectionRequest || state.selected !== point) return;
       const raw = data.cells[0][0];
       valueField.textContent = raw.value;
-      for (const [label, value] of [['Raw bytes', raw.hex], ['File offset', fmt(raw.file_offset)]]) {
+      for (const [label, value] of [['Coordinates', `[${raw.coordinates.join(', ')}]`], ['Raw bytes', raw.hex], ['File offset', fmt(raw.file_offset)]]) {
         const key = document.createElement('span');
         key.textContent = label;
         const detail = document.createElement('strong');
@@ -437,18 +480,16 @@ renderer.domElement.addEventListener('pointerup', event => {
   marker.visible = true;
   describeSelection(point);
 });
-renderer.domElement.addEventListener('pointermove', event => {
-  if (event.buttons) { el.hoverInfo.hidden = true; return; }
-  const point = surfacePoint(event);
+function showPointHover(point, event) {
   if (!point) { el.hoverInfo.hidden = true; return; }
   const [r0, r1, c0, c1] = point.bounds;
   el.hoverInfo.replaceChildren();
   const title = document.createElement('strong');
   title.textContent = state.tensor.shape.length === 1
-    ? `Indices ${rangeText(c0, c1)}`
-    : `Rows ${rangeText(r0, r1)} · columns ${rangeText(c0, c1)}`;
+    ? `Index ${rangeText(c0, c1)}`
+    : `Rows ${rangeText(r0, r1)} / columns ${rangeText(c0, c1)}`;
   const value = document.createElement('span');
-  value.textContent = `Mean weight: ${fmtValue(point.mean)}`;
+  value.textContent = `${(r1-r0)*(c1-c0) === 1 ? 'Weight' : 'Mean weight'}: ${point.mean}`;
   el.hoverInfo.append(title, value);
   el.hoverInfo.hidden = false;
   const rect = el.scene.getBoundingClientRect();
@@ -456,21 +497,28 @@ renderer.domElement.addEventListener('pointermove', event => {
   const top = Math.min(event.clientY - rect.top + 15, rect.height - el.hoverInfo.offsetHeight - 10);
   el.hoverInfo.style.left = `${Math.max(10, left)}px`;
   el.hoverInfo.style.top = `${Math.max(10, top)}px`;
+}
+renderer.domElement.addEventListener('pointermove', event => {
+  if (event.buttons) { el.hoverInfo.hidden = true; return; }
+  showPointHover(surfacePoint(event), event);
 });
 renderer.domElement.addEventListener('pointerleave', () => { el.hoverInfo.hidden = true; });
 
 el.zoomButton.addEventListener('click', () => {
   if (!state.selected || el.zoomButton.disabled) return;
   state.history.push(state.region);
+  linePlot.xView = null;
   loadRegion(state.selected.bounds);
 });
 el.backButton.addEventListener('click', () => {
-  if (state.history.length) loadRegion(state.history.pop());
+  if (state.history.length) { linePlot.xView = null; loadRegion(state.history.pop()); }
 });
 el.resetButton.addEventListener('click', () => {
   if (!state.tensor) return;
   state.history = [];
-  loadRegion([0, state.matrixRows, 0, state.matrixCols]);
+  linePlot.xView = null;
+  if (state.tensor.shape.length >= 2) resetCamera();
+  loadRegion(initialPlotRegion());
 });
 el.search.addEventListener('input', renderTensorList);
 el.fileSelect.addEventListener('change', () => loadFile(el.fileSelect.value));

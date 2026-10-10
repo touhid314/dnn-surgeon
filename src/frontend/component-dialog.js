@@ -1,23 +1,4 @@
-// Architecture zoom preserves the point beneath the mouse cursor.
-let architectureZoom=1;
-const viewport=document.querySelector('.architecture-viewport');
-function setArchitectureZoom(value,anchor){
- const graph=$('architectureGraph');if(graph.hidden)return;
- const next=Math.max(.25,Math.min(4,value)),ratio=next/architectureZoom;
- const bounds=viewport.getBoundingClientRect(),rect=graph.getBoundingClientRect();
- const ax=anchor?.x ?? bounds.left+viewport.clientWidth/2,ay=anchor?.y ?? bounds.top+Math.min(viewport.clientHeight,400)/2;
- const left=viewport.scrollLeft+(ax-rect.left)*(ratio-1),top=viewport.scrollTop+(ay-rect.top)*(ratio-1);
- architectureZoom=next;const width=viewport.clientWidth*next,v=graph.viewBox.baseVal;
- graph.style.width=width+'px';graph.style.height=width*v.height/v.width+'px';
- viewport.scrollLeft=left;viewport.scrollTop=top;$('zoomLevel').value=Math.round(next*100)+'%';
-}
-function resetArchitectureZoom(){architectureZoom=1;setArchitectureZoom(1);viewport.scrollTop=0;viewport.scrollLeft=0;}
-$('zoomIn').onclick=()=>setArchitectureZoom(architectureZoom*1.2);
-$('zoomOut').onclick=()=>setArchitectureZoom(architectureZoom/1.2);
-$('zoomReset').onclick=resetArchitectureZoom;
-viewport.addEventListener('wheel',e=>{if(!e.ctrlKey)return;e.preventDefault();setArchitectureZoom(architectureZoom*Math.exp(-e.deltaY*.002),{x:e.clientX,y:e.clientY});},{passive:false});
-let lastViewportWidth=viewport.clientWidth;
-new ResizeObserver(()=>{if(lastViewportWidth!==viewport.clientWidth){lastViewportWidth=viewport.clientWidth;setArchitectureZoom(architectureZoom);}}).observe(viewport);
+const popupPanel=new ArchitecturePanel($('popupPanel'),{graphId:'popupGraph',label:'Component architecture',controlPrefix:'popup'});
 
 const popupHistory=[];
 function nativeModule(path){return data.implementation.modules?.find(m=>m.name===path);}
@@ -25,11 +6,11 @@ function blueprint(path,options={}){
  const module=nativeModule(path),source=module&&data.implementation.classes[module.class];
  const type=source?.name || '',a=module?.attributes || {},c=data.config.text_config || data.config,v=data.config.vision_config || {};
  const nodes=[],edges=[];let width=1000,height=650,note='';
- const node=(id,label,x,y,sub='',child='',w=190)=>{nodes.push({id,label,x,y,sub,path:child,w,h:68});return id;};
+ const node=(id,label,x,y,sub='',child='',w=190)=>{nodes.push({id,label,x,y,sub,path:child,w,h:94,io:['in','x','f'].includes(id)?'input':id==='out'?'output':undefined});return id;};
  const edge=(from,to,label='')=>edges.push({from,to,label});
  const child=name=>path+'.'+name;
  const linear=name=>{const p=nativeModule(child(name))?.attributes;return p?`${p.in_features} -> ${p.out_features}${p.bias?' / bias':''}`:'';};
- function chain(labels){let prior;labels.forEach(([label,sub,childPath],i)=>{const id=node('step'+i,label,405,20+i*108,sub,childPath);if(prior)edge(prior,id);prior=id;});height=labels.length*108+30;}
+ function chain(labels){let prior;labels.forEach(([label,sub,childPath],i)=>{const id=node('step'+i,label,405,20+i*108,sub,childPath);if(i===0)nodes[nodes.length-1].io='input';else if(i===labels.length-1&&/^Output/.test(label))nodes[nodes.length-1].io='output';if(prior)edge(prior,id);prior=id;});height=labels.length*108+30;}
  if(options.residual){node('x','Unchanged input x',80,70);node('f','Branch output F(x)',700,70);node('sum','Element-wise addition',405,230,'y = x + F(x)');edge('x','sum','identity');edge('f','sum');node('out','Output y',405,360);edge('sum','out');note='Identity shortcut: no projection, concatenation, learned scaling, or skip gate. Both tensors have the same shape.';height=470;}
  else if(type==='Linear')chain([['Input',`${a.in_features} features`],['Linear projection',`y = x W^T${a.bias?' + b':''}; W [${a.out_features}, ${a.in_features}]`],['Output',`${a.out_features} features`]]);
  else if(type==='Embedding')chain([['Token indices','Integer IDs'],['Embedding lookup',`W [${a.num_embeddings}, ${a.embedding_dim}]`],['Output',`${a.embedding_dim} features per token`]]);
@@ -38,8 +19,8 @@ function blueprint(path,options={}){
   chain([['Input x','Preserve input dtype'],['Float32 normalization',`x / sqrt(mean(x^2) + ${a.eps ?? a.variance_epsilon ?? c.rms_norm_eps})`],['Learned affine scale',offset?'Multiply by (1 + weight)':'Multiply by weight'],...(gated?[['SiLU gate','Multiply by SiLU(gate)']]:[]),['Output','Cast to input dtype']]);
  }
  else if(type==='LayerNorm')chain([['Input x',`Normalized shape [${a.normalized_shape}]`],['Mean + variance',`Across normalized dimensions; eps ${a.eps}`],['Normalize','(x - mean) / sqrt(var + eps)'],['Affine transform','weight * normalized + bias'],['Output','Same shape as input']]);
- else if(['SiLU','GELU','NewGELUActivation','GELUActivation','PytorchGELUTanh'].includes(type)){
-  const silu=type==='SiLU',tanh=type.includes('Tanh')||type==='NewGELUActivation'||a.approximate==='tanh';
+ else if(['SiLU','SiLUActivation','GELU','GELUTanh','NewGELUActivation','GELUActivation','PytorchGELUTanh'].includes(type)){
+  const silu=type==='SiLU'||type==='SiLUActivation',tanh=type.includes('Tanh')||type==='NewGELUActivation'||a.approximate==='tanh';
   chain([['Input x','Element-wise activation'],[silu?'SiLU':tanh?'GELU (tanh)':'GELU',silu?'x * sigmoid(x)':tanh?'0.5 x [1 + tanh(sqrt(2/pi) (x + 0.044715 x^3))]':'0.5 x [1 + erf(x / sqrt(2))]'],['Output','Same shape as input']]);note='The activation stays one functional block.';
  }
  else if(type.endsWith('MLP') && !type.includes('Vision')){
@@ -78,27 +59,53 @@ function blueprint(path,options={}){
  }
  else if(type==='Conv3d' || type==='Conv1d')chain([['Input',`${a.in_channels} channels`],[type,`Kernel [${a.kernel_size}]; stride [${a.stride}]; groups ${a.groups}`],['Output',`${a.out_channels} channels`]]);
  else {chain([['Input','See the implementation below'],[type || 'Component','Native forward implementation'],['Output','See exact source for its transformations']]);note='A detailed functional diagram is not defined for this component type. Its exact forward source and saved weights are shown below.';}
- return {nodes,edges,width,height,note,module,source};
+ const spec={nodes,edges,width,height,note,module,source};annotatePopupShapes(spec,path,options);annotateBlockMath(spec,options);
+ for(const n of nodes){
+  if((type==='LayerNorm'&&n.id==='step3')||(type.includes('RMSNorm')&&n.id==='step2')){
+   n.parameterNames=data.tensors.filter(t=>t.name===path+'.weight'||t.name===path+'.bias').map(t=>t.name);
+  }
+ }
+ return spec;
 }
 function drawPopup(spec){
- const graph=$('popupGraph');graph.replaceChildren();graph.setAttribute('viewBox',`0 0 ${spec.width} ${spec.height}`);
- const defs=svg('defs'),marker=svg('marker',{id:'popupArrow',markerWidth:8,markerHeight:8,refX:7,refY:4,orient:'auto'});marker.append(svg('path',{d:'M0,0 L8,4 L0,8 Z',fill:'#8796bd'}));defs.append(marker);graph.append(defs);
- for(const e of spec.edges){const a=spec.nodes.find(n=>n.id===e.from),b=spec.nodes.find(n=>n.id===e.to);const ax=a.x+a.w/2,ay=a.y+a.h,bx=b.x+b.w/2,by=b.y;const p=svg('path',{d:`M${ax},${ay} C${ax},${(ay+by)/2} ${bx},${(ay+by)/2} ${bx},${by-4}`,class:'architecture-edge','marker-end':'url(#popupArrow)','data-from':e.from,'data-to':e.to});graph.append(p);if(e.label)graph.append(svg('text',{x:(ax+bx)/2+10,y:(ay+by)/2,class:'edge-label'},e.label));}
- for(const n of spec.nodes){const clickable=n.path && nativeModule(n.path);const g=svg('g',{class:'popup-node'+(clickable?' clickable':''),'data-node':n.id,...(clickable?{role:'button',tabindex:0,'aria-label':'Expand '+n.label}:{})});g.append(svg('rect',{x:n.x,y:n.y,width:n.w,height:n.h,rx:10}));g.append(svg('text',{x:n.x+n.w/2,y:n.y+27,'text-anchor':'middle',class:'popup-node-title'},n.label));if(n.sub)g.append(svg('text',{x:n.x+n.w/2,y:n.y+48,'text-anchor':'middle',class:'popup-node-subtitle'},n.sub));if(clickable){g.onclick=()=>openComponent(n.label,n.path,[n.path],{},true);g.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();g.onclick();}};}graph.append(g);}
+ const graph=$('popupGraph');graph.replaceChildren();
+ // Swap the flow axes while keeping every block and its labels upright.
+ const minX=Math.min(...spec.nodes.map(n=>n.x));
+ const columns=[...new Set(spec.nodes.map(n=>n.y))].sort((a,b)=>a-b),positions=new Map();let columnX=30;
+ for(const column of columns){positions.set(column,columnX);columnX+=Math.max(...spec.nodes.filter(n=>n.y===column).map(n=>n.w))+65;}
+ spec.nodes=spec.nodes.map(n=>({...n,x:positions.get(n.y),y:30+(n.x-minX)*.65}));
+ spec.width=Math.max(...spec.nodes.map(n=>n.x+n.w))+30;spec.height=Math.max(...spec.nodes.map(n=>n.y+n.h))+30;
+ graph.setAttribute('viewBox',`0 0 ${spec.width} ${spec.height}`);
+ const defs=svg('defs'),marker=svg('marker',{id:'popupArrow',markerWidth:8,markerHeight:8,viewBox:'0 0 8 8',refX:8,refY:4,orient:'auto'});marker.append(svg('path',{d:'M0,0 L8,4 L0,8 Z',fill:'#8796bd'}));defs.append(marker);graph.append(defs);
+ for(const e of spec.edges){const a=spec.nodes.find(n=>n.id===e.from),b=spec.nodes.find(n=>n.id===e.to);const ax=a.x+a.w,ay=a.y+a.h/2,bx=b.x,by=b.y+b.h/2;const p=svg('path',{d:architectureConnectionPath(ax,ay,bx,by),class:'architecture-edge','marker-end':'url(#popupArrow)','data-from':e.from,'data-to':e.to});graph.append(p);if(e.label)graph.append(svg('text',{x:(ax+bx)/2+10,y:(ay+by)/2,class:'edge-label'},e.label));}
+ for(const n of spec.nodes){const fundamental=fundamentalKind(n),clickable=(n.path && nativeModule(n.path))||fundamental;const g=architectureBlock({x:n.x,y:n.y,w:n.w,h:n.h,title:n.label,subtitle:n.sub,formula:n.formula,io:n.io,titleY:27,subtitleY:48,classes:'popup-node'+(clickable?' clickable':''),attributes:{'data-node':n.id,...(clickable?{role:'button',tabindex:0,'aria-label':'Expand '+n.label}:{})}});appendShapeLabels(g,n.x,n.y+68,n.w,n.shapes,7);if(clickable){g.onclick=()=>{const parent=popupHistory.at(-1);openComponent(n.label,n.path||parent.path,n.parameterNames||(n.path?[n.path]:[]),{inputShape:n.shapes.input,...(fundamental?{fundamental,formula:n.formula,vision:spec.source?.name.includes('Vision')}:{})},true);};g.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();g.onclick();}};}graph.append(g);}
 }
 function openComponent(title,path,prefixes=[path],options={},nested=false){
+ $('layerPicker').hidden=true;$('blockFlow').replaceChildren();$('detailTitle').textContent=title;
+ const selectedModule=nativeModule(path),selectedType=selectedModule&&data.implementation.classes[selectedModule.class]?.name;
+ $('detailInfo').textContent=options.residual?'Identity shortcut with element-wise addition.':`${selectedType || 'Component'} - ${path}`;
+ showTensors(data.tensors.filter(t=>prefixes.some(p=>t.name===p||t.name.startsWith(p+'.'))));showSource(path);
+ document.querySelectorAll('.component-atom').forEach(node=>node.classList.toggle('selected',node.dataset.component===path));
  if(!nested)popupHistory.length=0;popupHistory.push({title,path,prefixes,options});renderComponentPopup();
- const dialog=$('componentDialog');if(!dialog.open)dialog.showModal();
+ const dialog=$('componentDialog');if(!dialog.open)dialog.showModal();popupPanel.reset();
 }
 function renderComponentPopup(){
  const entry=popupHistory.at(-1),spec=blueprint(entry.path,entry.options);
  $('popupTitle').textContent=entry.title;$('popupSubtitle').textContent=entry.path;$('popupNote').textContent=spec.note;
  $('popupSourceLocation').textContent=spec.source?`${spec.source.file}:${spec.source.line}`:'';$('popupSource').textContent=spec.source?.code || 'This is a functional addition, not a separately parameterized module.';
- $('popupBack').hidden=popupHistory.length<2;drawPopup(spec);$('popupWeights').replaceChildren();
+ $('popupBack').hidden=popupHistory.length<2;
+ $('neuronControls')?.remove();$('fundamentalToggle')?.remove();
+ const isLinear=spec.source?.name==='Linear',isMLP=spec.source?.name.endsWith('MLP');
+ if(entry.options.fundamental||isLinear)drawFundamental(entry,spec);else drawPopup(spec);
+ if(isMLP&&!entry.options.fundamental){
+  const button=document.createElement('button');button.id='fundamentalToggle';button.className='secondary';button.textContent='Inspect individual neurons';
+  button.onclick=()=>openComponent(entry.title+' neurons',entry.path,entry.prefixes,{...entry.options,fundamental:'neurons'},true);$('popupPanel').prepend(button);
+ }
+ $('popupWeights').replaceChildren();
  const ts=data.tensors.filter(t=>entry.prefixes.some(p=>t.name===p||t.name.startsWith(p+'.')));
  const heading=document.createElement('h3');heading.textContent=`Weights (${ts.length})`;$('popupWeights').append(heading);
  for(const t of ts){const row=document.createElement('div');row.className='tensor';const code=document.createElement('code');code.textContent=t.name;const meta=document.createElement('p');meta.textContent=`[${t.shape.join(' x ')}] ${t.dtype}`;row.append(code,meta);for(const[label,page]of[['Matrix','safetensors.html'],['3D terrain','terrain.html']]){const a=document.createElement('a');a.textContent=label;a.href=link(page,t.name,t.file);row.append(a);}$('popupWeights').append(row);}
- $('componentDialog').scrollTop=0;
+ $('componentDialog').scrollTop=0;const content=$('componentDialog').querySelector('.window-content');if(content)content.scrollTop=0;popupPanel.reset();
 }
 $('popupClose').onclick=()=>$('componentDialog').close();
 $('popupBack').onclick=()=>{popupHistory.pop();renderComponentPopup();};

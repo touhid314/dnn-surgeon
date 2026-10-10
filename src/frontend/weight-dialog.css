@@ -1,0 +1,66 @@
+.weight-dialog{width:96vw;max-width:1600px;height:92vh;max-height:92vh;border-radius:5px;padding:14px;border:1px solid var(--line);background:var(--panel);color:var(--text);overflow:hidden}
+.weight-dialog[open]{display:flex;flex-direction:column;gap:10px}.weight-dialog .popup-header{align-items:center;flex-shrink:0}.weight-dialog h2{font-size:16px;margin:0}.weight-dialog button{font-size:11px;padding:5px 12px;border-radius:3px}
+#weightViewFrame{flex:1;min-height:0;width:100%;border:1px solid var(--line);background:var(--bg);border-radius:3px}
+.weight-view-modes{display:flex;gap:6px;padding-bottom:10px;flex-shrink:0}.weight-view-modes button{background:#292929;color:#ccc;border:1px solid #484848}.weight-view-modes button.active{background:#454545;color:#fff;border-color:#777;opacity:1}
+.embedded-view body{font-size:12px}.embedded-view .topbar{display:none}
+.embedded-view .intro{padding:12px 16px;display:block;border-bottom:1px solid var(--line)}.embedded-view .intro>div:first-child{display:none}.embedded-view .file-card{max-width:none;padding:10px 12px;border-radius:3px;display:grid;grid-template-columns:minmax(140px,1fr) auto;gap:5px 20px}.embedded-view .file-card label{display:none}.embedded-view .file-card select{grid-column:1;grid-row:1;padding:5px}.embedded-view .file-facts{grid-column:2;grid-row:1;margin:0;gap:15px}.embedded-view .file-facts strong{font-size:13px}.embedded-view .file-facts span{font-size:9px}.embedded-view .download-link{margin:0;font-size:10px}
+.embedded-view .workspace{grid-template-columns:240px minmax(0,1fr);min-height:calc(100vh - 100px)}.embedded-view .sidebar{max-height:100vh}.embedded-view .inspector{padding:14px 18px}.embedded-view .tensor-title-row h2{font-size:16px}.embedded-view .sidebar-heading{padding:14px}.embedded-view .values-heading{padding:12px}.embedded-view .values-heading h3{font-size:16px}.embedded-view .meta-grid{margin:12px 0}.embedded-view .matrix-toolbar{padding:10px}.embedded-view .matrix-frame{height:max(340px,calc(100vh - 330px))}
+.embedded-view .layout{min-height:100vh;grid-template-columns:240px minmax(0,1fr)}.embedded-view .content{padding:14px 18px}.embedded-view .heading{margin-bottom:10px}.embedded-view .heading h1{font-size:18px}.embedded-view .stage{height:calc(100vh - 240px);min-height:350px;border-radius:4px}.embedded-view .explanation,.embedded-view .selection{padding:12px;border-radius:4px}.embedded-view .bottom-row{margin-top:10px;gap:10px}.embedded-view .sidebar-top{padding:12px}.embedded-view .sidebar-title{margin-top:12px}
+@media(max-width:700px){.embedded-view .workspace,.embedded-view .layout{display:block}.embedded-view .sidebar{position:static;max-height:240px}.embedded-view .file-card{display:block}.embedded-view .file-facts{margin:10px 0}.embedded-view .content,.embedded-view .inspector{padding:12px}.weight-dialog{width:98vw;padding:10px}}
+
+/* Matrix workspace fills its window; metadata stays in the bottom status bar. */
+.embedded-view:has(.matrix-frame),.embedded-view:has(.matrix-frame) body{height:100%;overflow:hidden}
+.embedded-view:has(.matrix-frame) body{display:flex;flex-direction:column;padding-bottom:0}
+.embedded-view:has(.matrix-frame) .intro{padding:6px 8px;flex-shrink:0}
+.embedded-view:has(.matrix-frame) .file-card{display:flex;align-items:center;gap:12px;border:0;background:none;padding:0;box-shadow:none}
+.embedded-view:has(.matrix-frame) .file-card select{flex:1;width:0;padding:4px;font-size:10px}
+.embedded-view:has(.matrix-frame) .file-facts{display:flex;gap:10px;flex-shrink:0;margin:0}
+.embedded-view:has(.matrix-frame) .file-facts div{flex-direction:row;align-items:baseline;gap:4px}
+.embedded-view:has(.matrix-frame) .file-facts strong{font-size:10px}
+.embedded-view:has(.matrix-frame) .download-link{white-space:nowrap;font-size:10px}
+.embedded-view:has(.matrix-frame) .workspace{flex:1;min-height:0;overflow:hidden;grid-template-columns:220px minmax(0,1fr)}
+.embedded-view:has(.matrix-frame) .sidebar{position:static;max-height:none;overflow:hidden}
+.embedded-view:has(.matrix-frame) .sidebar-heading{padding:8px 10px}.embedded-view:has(.matrix-frame) .sidebar-heading .eyebrow{display:none}.embedded-view:has(.matrix-frame) .sidebar h2{font-size:13px;margin:0}
+.embedded-view:has(.matrix-frame) .search-wrap{margin:0 8px 6px;border-radius:3px}.embedded-view:has(.matrix-frame) .search-wrap input{height:27px;font-size:11px}
+.embedded-view:has(.matrix-frame) .tensor-list{flex:1;min-height:0;padding:0 4px 6px}.embedded-view:has(.matrix-frame) .tensor-item{padding:6px 7px;margin:0;border-radius:3px}.embedded-view:has(.matrix-frame) .tensor-item-meta{margin-top:2px}
+.embedded-view:has(.matrix-frame) .inspector{display:flex;flex-direction:column;padding:8px;max-width:none;overflow:hidden}
+.embedded-view:has(.matrix-frame) .section-kicker{margin-bottom:4px;font-size:9px}
+.embedded-view:has(.matrix-frame) .tensor-title-row{margin-bottom:8px;gap:8px}.embedded-view:has(.matrix-frame) .tensor-title-row h2{font-size:12px}.embedded-view:has(.matrix-frame) .outline-button{height:26px;font-size:10px;padding:0 8px;border-radius:3px}
+.embedded-view:has(.matrix-frame) .values-card{display:flex;flex-direction:column;flex:1;min-height:0;border-radius:3px}
+.embedded-view:has(.matrix-frame) .values-heading{padding:5px 8px;align-items:center}.embedded-view:has(.matrix-frame) .values-heading .eyebrow{display:none}.embedded-view:has(.matrix-frame) .values-heading h3{margin:0;font-size:11px}.embedded-view:has(.matrix-frame) .subtle{font-size:10px}
+.embedded-view:has(.matrix-frame) .matrix-toolbar{padding:5px 8px;align-items:center;gap:6px}.embedded-view:has(.matrix-frame) .matrix-toolbar label{flex-direction:row;align-items:center;gap:6px;font-size:10px}.embedded-view:has(.matrix-frame) .matrix-toolbar label[hidden]{display:none}
+.embedded-view:has(.matrix-frame) .matrix-toolbar input{height:25px;width:105px;padding:0 5px;font-size:10px;border-radius:3px}.embedded-view:has(.matrix-frame) .matrix-toolbar button{height:25px;padding:0 8px;font-size:10px;border-radius:3px}
+.embedded-view:has(.matrix-frame) .matrix-frame{flex:1;min-height:0;height:auto}
+.embedded-view:has(.matrix-frame) .header-card{margin-top:6px;border-radius:3px;flex-shrink:0;max-height:35%;overflow:auto}.embedded-view:has(.matrix-frame) .header-card summary{padding:5px 8px}.embedded-view:has(.matrix-frame) .header-card summary .eyebrow{display:none}.embedded-view:has(.matrix-frame) .header-card summary strong{font-size:10px;margin:0}
+.embedded-view:has(.matrix-frame) .tensor-statusbar{position:static;flex-shrink:0;min-height:27px}
+.embedded-view:has(.matrix-frame) .error{margin:4px 8px;padding:5px;font-size:11px;flex-shrink:0}
+
+/* Source selection belongs to the desktop title bar, file facts to the footer. */
+#weightDialog .window-titlebar{justify-content:flex-start}
+#weightSourceSelect{flex:1;min-width:0;max-width:900px;margin:0 14px;height:24px;padding:2px 7px;font:11px Consolas,monospace;background:#292929;color:#ddd;border:1px solid #484848;border-radius:3px}
+#weightDialog .window-actions{margin-left:auto}
+.embedded-view:has(.matrix-frame) .intro,.embedded-view:has(.matrix-frame) .section-kicker{display:none}
+.embedded-view .sidebar-top>#fileSelect{display:none}
+.embedded-view:has(.matrix-frame) .tensor-title-row #positionLabel{font:10px Consolas,monospace;color:var(--muted);white-space:nowrap}
+.embedded-view:has(.matrix-frame) .tensor-title-row h2{margin-right:auto}
+.embedded-view:has(.matrix-frame) .tensor-statusbar{gap:10px}
+.embedded-view:has(.matrix-frame) .tensor-statusbar .file-facts{display:flex;gap:10px;margin:0;padding-left:10px;border-left:1px solid var(--line);flex-shrink:0}
+.embedded-view:has(.matrix-frame) .tensor-statusbar .file-facts div{display:flex;flex-direction:row;align-items:baseline;gap:4px}
+.embedded-view:has(.matrix-frame) .tensor-statusbar .file-facts strong{font-size:10px;letter-spacing:0}
+.embedded-view:has(.matrix-frame) .tensor-statusbar .file-facts span{font-size:9px}
+.embedded-view:has(.matrix-frame) .tensor-statusbar .download-link{font-size:10px;white-space:nowrap;flex-shrink:0}
+
+/* Keep only the selected tensor's essentials in the footer. */
+.embedded-view:has(.matrix-frame) .tensor-statusbar #matrixStatus{display:none}
+.embedded-view .tensor-title-row .weight-view-modes,.embedded-view .heading .weight-view-modes{padding:0;flex-shrink:0;gap:5px}
+.embedded-view .weight-view-modes button{height:26px;padding:0 8px;font-size:10px;border-radius:3px;white-space:nowrap}
+.embedded-view:has(.matrix-frame) .weight-file-details{display:flex;align-items:center;flex-wrap:wrap;gap:12px;padding:8px;font-size:10px}
+.embedded-view:has(.matrix-frame) .weight-file-details .file-facts{display:flex;gap:10px;margin:0}
+.embedded-view:has(.matrix-frame) .weight-file-details .file-facts div{display:flex;flex-direction:row;gap:4px;align-items:baseline}
+.embedded-view:has(.matrix-frame) .weight-file-details .file-facts strong,.embedded-view:has(.matrix-frame) .weight-file-details .file-facts span{font-size:10px}
+.embedded-view:has(.matrix-frame) .weight-file-details .download-link{font-size:10px}
+.embedded-view:has(.matrix-frame) #tensorByteDetails{font:10px/1.6 Consolas,monospace;padding:4px 8px 8px;overflow-wrap:anywhere}
+
+.sidebar-heading{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.total-tensor-size{margin-left:auto;flex-shrink:0;white-space:nowrap;font:10px Consolas,monospace;color:var(--muted)}
+.sidebar-title{display:flex;align-items:center;gap:6px}

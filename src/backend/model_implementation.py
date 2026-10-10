@@ -39,7 +39,7 @@ def _inspect(folder: str, config_text: str):
             classes[key] = {"name": typ.__name__, **source}
         attrs = {}
         for attr in ("approximate", "eps", "variance_epsilon", "normalized_shape", "in_features", "out_features", "num_embeddings", "embedding_dim",
-                     "in_channels", "out_channels", "kernel_size", "stride", "padding", "groups", "hidden_size", "intermediate_size",
+                     "in_channels", "out_channels", "kernel_size", "stride", "padding", "dilation", "groups", "hidden_size", "intermediate_size",
                      "num_heads", "head_dim", "num_key_value_groups", "num_v_heads", "num_k_heads", "head_k_dim", "head_v_dim",
                      "key_dim", "value_dim", "conv_kernel_size", "scaling", "is_causal", "use_postshuffle_norm"):
             value = getattr(module, attr, None)

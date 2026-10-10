@@ -11,7 +11,7 @@ from live_tracer import tracer
 from model_architecture import inspect_architecture
 from model_registry import get_registry
 from safetensor_inspector import available_files, get_tensor, read_manifest, read_matrix, resolve_file, stream_tensor
-from terrain_sampler import sample_terrain
+from terrain_sampler import sample_terrain, vector_plot_scale, matrix_plot_scale, exact_plot_values
 from safetensor_inspector import OPENED_FILES
 import hashlib
 from execution_graph import capture_execution
@@ -166,14 +166,14 @@ def safetensor_manifest(file: str):
 @app.get("/api/safetensors/matrix")
 def safetensor_matrix(
     file: str, name: str, row: int = Query(0, ge=0), col: int = Query(0, ge=0),
-    rows: int = Query(32, ge=1, le=128), cols: int = Query(16, ge=1, le=128), prefix: str = "",
+    rows: int = Query(32, ge=1, le=128), cols: int = Query(16, ge=1, le=128), prefix: str = "", flatten: bool = False,
 ):
     try:
         leading = [int(part.strip()) for part in prefix.split(",")] if prefix.strip() else []
     except ValueError as exc:
         raise HTTPException(status_code=400, detail="Leading coordinates must be integers") from exc
     path = resolve_file(file)
-    return read_matrix(path, read_manifest(path), name, row, col, rows, cols, leading)
+    return read_matrix(path, read_manifest(path), name, row, col, rows, cols, leading, flatten)
 
 
 @app.get("/api/safetensors/terrain")
@@ -196,6 +196,30 @@ def safetensor_terrain(
         path, manifest, name, row_start, row_end, col_start, col_end,
         grid_rows, grid_cols, leading,
     )
+
+
+@app.get("/api/safetensors/vector-plot-scale")
+def safetensor_vector_plot_scale(file: str):
+    path = resolve_file(file)
+    return vector_plot_scale(path, read_manifest(path))
+
+
+@app.get("/api/safetensors/plot-values")
+def safetensor_exact_plot(file: str, name: str,
+                         row_start: int = Query(0, ge=0), row_end: int = Query(..., ge=1),
+                         col_start: int = Query(0, ge=0), col_end: int = Query(..., ge=1), prefix: str = "", flatten: bool = False):
+    try:
+        leading = tuple(int(part.strip()) for part in prefix.split(",")) if prefix.strip() else ()
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail="Leading coordinates must be integers") from exc
+    path = resolve_file(file)
+    return exact_plot_values(path, read_manifest(path), name, row_start, row_end, col_start, col_end, leading, flatten)
+
+
+@app.get("/api/safetensors/matrix-plot-scale")
+def safetensor_matrix_plot_scale(file: str):
+    path = resolve_file(file)
+    return matrix_plot_scale(path, read_manifest(path))
 
 
 class ExecutionRequest(BaseModel):

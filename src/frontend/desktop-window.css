@@ -1,0 +1,17 @@
+.desktop-app #componentDialog.desktop-window,.desktop-app #weightDialog.desktop-window,.desktop-app .utility-dialog.desktop-window{padding:0;border-radius:5px;overflow:hidden}
+.desktop-app dialog.desktop-window[open]{display:flex;flex-direction:column;gap:0}
+.window-titlebar{display:flex;align-items:center;justify-content:space-between;min-height:34px;height:34px;flex-shrink:0;padding:0 0 0 12px;background:#303030;border-bottom:1px solid #484848;user-select:none}
+.window-titlebar .window-title{margin:0;font-size:12px;font-weight:600;line-height:1.4;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;color:#f1f1f1}
+.window-actions{display:flex;align-items:center;height:100%;flex-shrink:0;margin-left:12px}
+.desktop-app .window-actions button{height:33px;min-width:42px;padding:0 12px;background:transparent;border:0;border-radius:0;color:#ddd;font-size:18px;line-height:1;display:flex;align-items:center;justify-content:center}
+.desktop-app .window-titlebar .window-back{display:flex;align-items:center;justify-content:center;flex-shrink:0;width:34px;height:33px;min-width:34px;padding:0;margin-left:-12px;margin-right:8px;background:transparent;border:0;border-radius:0;color:#ddd}
+.desktop-app .window-titlebar .window-back[hidden]{display:none}
+.desktop-app .window-titlebar .window-back:hover{background:#454545;filter:none}
+.window-titlebar:has(.window-back) .window-title{margin-right:auto}
+.desktop-app .window-actions button:hover{background:#454545;filter:none}.desktop-app .window-actions .window-close:hover{background:#c42b32;color:white}
+.window-content{flex:1;min-height:0;overflow:auto;padding:16px}
+.window-content>#popupSubtitle{font-size:11px;margin:0 0 12px;color:var(--muted);overflow-wrap:anywhere}
+.weight-dialog .window-content{display:flex;flex-direction:column;padding:10px}
+.weight-dialog #weightViewFrame{flex:1;min-height:0}
+.desktop-app #componentDialog.window-maximized,.desktop-app #weightDialog.window-maximized,.desktop-app .utility-dialog.window-maximized{width:calc(100vw - 16px);height:calc(100dvh - 16px);max-width:none;max-height:none;margin:auto}
+@media(max-width:700px){.window-content{padding:12px}.window-titlebar .window-title{font-size:11px}}

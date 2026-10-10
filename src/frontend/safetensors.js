@@ -2,7 +2,7 @@ const el = Object.fromEntries([
   'fileSelect','fileSize','tensorCount','elementCount','originalDownload','error',
   'filteredCount','search','tensorList','positionLabel','tensorName','tensorDownload',
   'tensorMeta','rawHeader','headerStats','headerFormat','matrixPrefix','prefixLabel',
-  'matrixJump','matrixGo','matrixMessage','matrixScroll','matrixSpacer','matrixCells',
+  'matrixMessage','matrixScroll','matrixSpacer','matrixCells',
   'matrixColumnHeaders','matrixRowHeaders','matrixStatus','cellTooltip'
 ].map(id => [id, document.getElementById(id)]));
 
@@ -11,10 +11,8 @@ const state = {
   formattedHeader: false, matrixPrefix: [], tooltipPinned: false,
   loadedRange: null, loadingRange: null
 };
-const ROW_HEIGHT = 36;
-const COLUMN_WIDTH = 200;
-const ROW_HEADER_WIDTH = 96;
-const COLUMN_HEADER_HEIGHT = 36;
+const ROW_HEIGHT = 20;
+const COLUMN_WIDTH = 112;
 const number = value => Number(value).toLocaleString('en-US');
 const bytes = value => value >= 1024 ** 3 ? `${(value / 1024 ** 3).toFixed(2)} GiB`
   : value >= 1024 ** 2 ? `${(value / 1024 ** 2).toFixed(2)} MiB`
@@ -117,17 +115,19 @@ function hideCellDetails() {
 
 function visibleRange() {
   const viewport = el.matrixScroll;
-  const row = Math.max(0, Math.floor((viewport.scrollTop - COLUMN_HEADER_HEIGHT) / ROW_HEIGHT));
-  const col = Math.max(0, Math.floor((viewport.scrollLeft - ROW_HEADER_WIDTH) / COLUMN_WIDTH));
+  const row = Math.max(0, Math.floor(viewport.scrollTop / ROW_HEIGHT));
+  const col = Math.max(0, Math.floor(viewport.scrollLeft / COLUMN_WIDTH));
   return {
     row, col,
-    rowEnd: Math.min(state.matrixRows, Math.ceil((viewport.scrollTop + viewport.clientHeight - COLUMN_HEADER_HEIGHT) / ROW_HEIGHT)),
-    colEnd: Math.min(state.matrixCols, Math.ceil((viewport.scrollLeft + viewport.clientWidth - ROW_HEADER_WIDTH) / COLUMN_WIDTH))
+    rowEnd: Math.min(state.matrixRows, Math.ceil((viewport.scrollTop + viewport.clientHeight) / ROW_HEIGHT)),
+    colEnd: Math.min(state.matrixCols, Math.ceil((viewport.scrollLeft + viewport.clientWidth) / COLUMN_WIDTH))
   };
 }
 
 function renderAxisHeaders(visible) {
   const viewport = el.matrixScroll;
+  el.matrixRowHeaders.style.height = `${viewport.clientHeight}px`;
+  el.matrixColumnHeaders.style.width = `${viewport.clientWidth}px`;
   const rowFragment = document.createDocumentFragment();
   for (let row = visible.row; row < visible.rowEnd; row++) {
     const header = document.createElement('div');
@@ -163,8 +163,8 @@ function renderCells(data) {
       button.type = 'button';
       button.className = `matrix-cell${(data.row + i) % 2 ? ' shaded' : ''}${Number(entry.value) < 0 ? ' negative' : ''}`;
       button.textContent = entry.value;
-      button.style.top = `${COLUMN_HEADER_HEIGHT + (data.row + i) * ROW_HEIGHT}px`;
-      button.style.left = `${ROW_HEADER_WIDTH + (data.col + j) * COLUMN_WIDTH}px`;
+      button.style.top = `${(data.row + i) * ROW_HEIGHT}px`;
+      button.style.left = `${(data.col + j) * COLUMN_WIDTH}px`;
       button.dataset.row = data.row + i;
       button.dataset.col = data.col + j;
       button.dataset.flatIndex = entry.index;
@@ -203,7 +203,7 @@ async function updateMatrixViewport() {
       file: state.file, name: state.tensor.name,
       row: range.row, col: range.col,
       rows: range.rowEnd - range.row, cols: range.colEnd - range.col,
-      prefix: state.matrixPrefix.join(',')
+      prefix: state.matrixPrefix.join(','), flatten: true
     }));
     if (request !== state.request) return;
     renderCells(data);
@@ -219,6 +219,8 @@ async function updateMatrixViewport() {
   }
 }
 
+new ResizeObserver(() => updateMatrixViewport()).observe(el.matrixScroll);
+
 let scrollFrame = 0;
 el.matrixScroll.addEventListener('scroll', () => {
   if (scrollFrame) return;
@@ -232,9 +234,9 @@ el.matrixScroll.addEventListener('scroll', () => {
 
 function selectTensor(tensor) {
   state.tensor = tensor;
-  state.matrixPrefix = tensor.shape.slice(0, -2).map(() => 0);
+  state.matrixPrefix = [];
   [state.matrixRows, state.matrixCols] = tensor.shape.length >= 2
-    ? tensor.shape.slice(-2) : [1, tensor.shape[0] || 1];
+    ? [tensor.shape.slice(0, -1).reduce((a, b) => a * b, 1), tensor.shape.at(-1)] : [1, tensor.shape[0] || 1];
   state.loadedRange = null;
   state.loadingRange = null;
   ++state.request;
@@ -243,21 +245,19 @@ function selectTensor(tensor) {
   el.tensorName.textContent = tensor.name;
   el.positionLabel.textContent = `${number(state.manifest.tensors.indexOf(tensor) + 1)} / ${number(state.manifest.tensors.length)}`;
   el.tensorMeta.replaceChildren(
-    metaCell('DATA TYPE', tensor.dtype),
+    metaCell('TYPE', tensor.dtype),
     metaCell('SHAPE', tensor.shape.length ? `[${tensor.shape.join(', ')}]` : '[] scalar'),
-    metaCell('ELEMENTS', number(tensor.elements)),
-    metaCell('DATA SIZE', `${bytes(tensor.bytes)} · ${number(tensor.bytes)} bytes`),
-    metaCell('DATA OFFSETS', `[${number(tensor.data_offsets[0])}, ${number(tensor.data_offsets[1])})`),
-    metaCell('FILE BYTE RANGE', `[${number(tensor.file_offsets[0])}, ${number(tensor.file_offsets[1])})`)
+    metaCell('SIZE', bytes(tensor.bytes))
   );
+  document.getElementById('tensorByteDetails').textContent = `Elements: ${number(tensor.elements)} ? Exact size: ${number(tensor.bytes)} bytes ? Data offsets: [${tensor.data_offsets.join(', ')}) ? File byte range: [${tensor.file_offsets.join(', ')})`;
   el.tensorDownload.href = query('/api/safetensors/tensor.bin', {file: state.file, name: tensor.name});
   el.tensorDownload.hidden = false;
-  el.matrixJump.value = '';
   el.matrixPrefix.value = state.matrixPrefix.join(', ');
   el.prefixLabel.hidden = tensor.shape.length <= 2;
+  document.getElementById('matrixLayout').textContent = `All weights: rows combine dimensions [${tensor.shape.slice(0, -1).join(' x ')}]; columns use the last dimension (${tensor.shape.at(-1)}). Cell details show original coordinates.`;
   el.matrixCells.replaceChildren();
-  el.matrixSpacer.style.width = `${ROW_HEADER_WIDTH + state.matrixCols * COLUMN_WIDTH}px`;
-  el.matrixSpacer.style.height = `${COLUMN_HEADER_HEIGHT + state.matrixRows * ROW_HEIGHT}px`;
+  el.matrixSpacer.style.width = `${state.matrixCols * COLUMN_WIDTH}px`;
+  el.matrixSpacer.style.height = `${state.matrixRows * ROW_HEIGHT}px`;
   el.matrixScroll.scrollTo(0, 0);
   renderList();
   updateMatrixViewport();
@@ -274,6 +274,9 @@ async function loadFile(path) {
     state.manifest = manifest;
     el.fileSize.textContent = bytes(manifest.file_size);
     el.tensorCount.textContent = number(manifest.tensors.length);
+    const totalTensorBytes = manifest.tensors.reduce((sum, tensor) => sum + tensor.bytes, 0);
+    document.getElementById('totalTensorSize').textContent = bytes(totalTensorBytes);
+    document.getElementById('totalTensorSize').title = `Total tensor data: ${number(totalTensorBytes)} bytes`;
     el.elementCount.textContent = number(manifest.tensors.reduce((sum, tensor) => sum + tensor.elements, 0));
     el.originalDownload.href = query('/api/safetensors/original', {file: path});
     el.headerStats.textContent = `${number(manifest.header_size)} JSON bytes; tensor data begins at file byte ${number(manifest.data_start)}.`;
@@ -286,37 +289,6 @@ async function loadFile(path) {
 }
 
 el.search.addEventListener('input', () => { if (state.manifest) renderList(); });
-el.matrixGo.addEventListener('click', () => {
-  if (!state.tensor) return;
-  const shape = state.tensor.shape;
-  const leadingShape = shape.slice(0, -2);
-  const rawPrefix = el.matrixPrefix.value.trim();
-  const parts = rawPrefix ? rawPrefix.split(',').map(part => part.trim()) : [];
-  const prefix = parts.map(Number);
-  const rawJump = el.matrixJump.value.trim();
-  const jump = rawJump ? rawJump.split(',').map(part => part.trim()) : ['0', '0'];
-  const row = Number(jump[0]);
-  const col = Number(jump[1]);
-  if (jump.length !== 2 || !jump.every(part => /^\d+$/.test(part)) ||
-      !Number.isSafeInteger(row) || row >= state.matrixRows ||
-      !Number.isSafeInteger(col) || col >= state.matrixCols ||
-      prefix.length !== leadingShape.length || prefix.some((value, i) => !Number.isSafeInteger(value) || value < 0 || value >= leadingShape[i])) {
-    showError(`Enter a row from 0 to ${number(state.matrixRows - 1)} and a column from 0 to ${number(state.matrixCols - 1)}.`);
-    return;
-  }
-  clearError();
-  if (prefix.some((value, index) => value !== state.matrixPrefix[index])) {
-    state.matrixPrefix = prefix;
-    state.loadedRange = null;
-    state.loadingRange = null;
-    ++state.request;
-  }
-  el.matrixScroll.scrollTo(COLUMN_WIDTH * col + ROW_HEADER_WIDTH, ROW_HEIGHT * row + COLUMN_HEADER_HEIGHT);
-  updateMatrixViewport();
-});
-for (const input of [el.matrixJump, el.matrixPrefix]) {
-  input.addEventListener('keydown', event => { if (event.key === 'Enter') el.matrixGo.click(); });
-}
 document.addEventListener('pointerdown', event => {
   if (state.tooltipPinned && !event.target.closest('.matrix-cell, .cell-tooltip')) {
     state.tooltipPinned = false;

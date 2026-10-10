@@ -1,0 +1,51 @@
+/* Compact desktop workspace, shared by embedded and standalone terrain views. */
+html:has(.terrain-statusbar),html:has(.terrain-statusbar) body{height:100%;overflow:hidden}
+body:has(.terrain-statusbar){display:flex;flex-direction:column}
+body:has(.terrain-statusbar) .topbar{flex-shrink:0;height:34px;font-size:11px}
+body:has(.terrain-statusbar) .layout{flex:1;min-height:0;overflow:hidden;grid-template-columns:220px minmax(0,1fr)}
+body:has(.terrain-statusbar) .sidebar{position:static;max-height:none;overflow:hidden}
+body:has(.terrain-statusbar) .sidebar-top{padding:8px;border-bottom:0}
+body:has(.terrain-statusbar) .sidebar-title{margin:0 2px 8px;justify-content:flex-start;gap:6px;font-size:13px;font-weight:600}
+.sidebar-title small{font:10px Consolas,monospace;color:var(--muted)}
+.heading-actions #positionLabel{font:10px Consolas,monospace;color:var(--muted);white-space:nowrap;margin-left:4px}
+body:has(.terrain-statusbar) .axis{display:none}
+body:has(.terrain-statusbar) .sidebar input{height:27px;padding:0 10px;margin:0;border-radius:3px;font-size:11px}
+body:has(.terrain-statusbar) .sidebar select{padding:4px;margin:0 0 8px;border-radius:3px}
+body:has(.terrain-statusbar) .tensor-list{flex:1;min-height:0;padding:0 4px 6px}
+body:has(.terrain-statusbar) .tensor-item{padding:6px 7px;margin:0;border-radius:3px}
+body:has(.terrain-statusbar) .tensor-item-info{margin-top:2px}
+body:has(.terrain-statusbar) .content{display:flex;flex-direction:column;padding:8px;overflow:hidden}
+body:has(.terrain-statusbar) .heading{align-items:center;gap:8px;margin:0 0 8px;flex-shrink:0;flex-direction:row}
+body:has(.terrain-statusbar) .heading h1{flex:1;min-width:0;font:500 12px/1.35 Consolas,monospace;letter-spacing:0;margin:0;overflow-wrap:anywhere}
+body:has(.terrain-statusbar) .heading-actions{gap:5px;align-items:center}
+body:has(.terrain-statusbar) .heading-actions button,.terrain-help summary{height:26px;padding:0 8px;font-size:10px;font-weight:400;border:1px solid #4b4b4b;border-radius:3px;background:#292929;color:#ddd;display:flex;align-items:center;white-space:nowrap}
+.terrain-help{position:relative}.terrain-help summary{cursor:pointer;list-style:none}.terrain-help summary::-webkit-details-marker{display:none}
+.terrain-help>div{position:absolute;top:30px;right:0;width:300px;max-width:70vw;z-index:10;padding:10px;background:#292929;border:1px solid #555;border-radius:3px;font:11px/1.5 'Segoe UI',sans-serif;box-shadow:0 8px 20px #0006}
+.terrain-help p{margin:0 0 8px;color:#ccc}.terrain-help p:last-child{margin:0}
+body:has(.terrain-statusbar) .stage{flex:1;min-height:0;height:auto;border-radius:3px;background:#202020;box-shadow:none}
+body:has(.terrain-statusbar) .stage-label{top:8px;left:8px;max-width:70%;padding:5px 7px;background:#292929df;border:1px solid #484848;border-radius:3px}
+.stage-label strong{font-size:10px}.stage-label span{font-size:9px;margin-top:2px}
+body:has(.terrain-statusbar) .legend{left:8px;bottom:8px;padding:4px 6px;letter-spacing:0;background:#292929df;border-color:#484848;border-radius:3px}
+body:has(.terrain-statusbar) .legend i{display:block;width:44px;height:7px;background:linear-gradient(90deg,var(--orange),#888,var(--mint))}
+body:has(.terrain-statusbar) .axis{font-size:9px;letter-spacing:0;color:#ccc}.axis-row{right:8px;bottom:8px}.axis-col{top:8px;right:8px}
+body:has(.terrain-statusbar) .loading{top:8px;right:8px;padding:5px 8px;font-size:10px;background:#292929;border-color:#555;border-radius:3px;color:#ddd}
+body:has(.terrain-statusbar) .hover-info{background:#292929f2;border-color:#666;border-radius:3px;font-size:10px}
+body:has(.terrain-statusbar) .selection{position:absolute;right:8px;bottom:28px;width:280px;max-width:65%;max-height:45%;overflow:auto;padding:8px;background:#292929ef;border:1px solid #555;border-radius:3px}
+.selection summary{font-size:10px;cursor:pointer}.selection-info{margin-top:8px;font-size:10px}.selection-grid{grid-template-columns:80px minmax(0,1fr);gap:3px 8px}
+.terrain-statusbar{flex-shrink:0;display:flex;align-items:center;gap:0;min-height:27px;padding:4px 10px;background:var(--panel);border-top:1px solid var(--line);font:10px Consolas,monospace;color:var(--muted);overflow-x:auto;white-space:nowrap}
+.terrain-statusbar>span{padding:0 12px;border-right:1px solid var(--line)}.terrain-statusbar>span:first-child{padding-left:0}.terrain-statusbar>span:last-child{border-right:0}
+body:has(.terrain-statusbar) .error{margin:0 0 6px;padding:6px;font-size:11px;flex-shrink:0}
+@media(max-width:850px){body:has(.terrain-statusbar) .heading{flex-wrap:wrap}body:has(.terrain-statusbar) .heading h1{flex-basis:60%}body:has(.terrain-statusbar) .heading-actions{margin-left:auto}}
+
+.scene .weight-line-plot{display:none;cursor:crosshair}
+.scene.flat-plot canvas:not(.weight-line-plot){display:none}
+.scene.flat-plot .weight-line-plot{display:block;width:100%;height:100%;touch-action:none}
+.value-range-controls{margin-left:auto;display:flex;align-items:center;gap:5px;font-size:10px}
+.value-range-controls label{display:flex;align-items:center;gap:6px}
+.value-range-controls input{width:88px;min-width:0;height:23px;padding:2px 5px;background:#292929;color:#ddd;border:1px solid #4b4b4b;border-radius:3px;font:10px Consolas,monospace}
+.value-range-controls button{height:23px;padding:0 7px;font-size:10px;background:#292929;color:#ddd;border:1px solid #4b4b4b;border-radius:3px}
+.plot-region-controls{display:flex;align-items:center;flex-wrap:wrap;gap:5px;margin:0 0 7px;font-size:10px;color:var(--muted);flex-shrink:0}
+.plot-region-controls label{display:flex;align-items:center;gap:4px}
+.plot-region-controls input{width:75px;height:24px;min-width:0;padding:2px 4px;font:10px Consolas,monospace;background:#292929;color:#ddd;border:1px solid #4b4b4b;border-radius:3px}
+.plot-region-controls button{height:24px;padding:0 7px;font-size:10px;background:#292929;color:#ddd;border:1px solid #4b4b4b;border-radius:3px;white-space:nowrap}
+#plotRegionInfo{margin-left:auto;font:10px Consolas,monospace}

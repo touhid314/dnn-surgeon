@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from functools import lru_cache
+import math
 from pathlib import Path
 
 import numpy as np
@@ -18,15 +19,64 @@ NUMPY_DTYPES = {
 }
 
 
+def vector_plot_scale(path: Path, manifest: dict) -> dict:
+    """Common axis bounds for comparing all vector tensors in a checkpoint."""
+    vectors = tuple(
+        (tensor["file_offsets"][0], tensor["shape"][0], tensor["dtype"])
+        for tensor in manifest["tensors"]
+        if len(tensor["shape"]) == 1 and tensor["shape"][0] > 0
+        and tensor["dtype"] in NUMPY_DTYPES
+    )
+    stamp = path.stat()
+    return _vector_scale_cached(str(path), stamp.st_mtime_ns, stamp.st_size, vectors)
+
+
+def matrix_plot_scale(path: Path, manifest: dict) -> dict:
+    """Shared weight range for matrix terrain, including detail zooms."""
+    matrices = tuple(
+        (tensor["file_offsets"][0], tensor["elements"], tensor["dtype"])
+        for tensor in manifest["tensors"]
+        if len(tensor["shape"]) >= 2 and tensor["elements"] > 0
+        and tensor["dtype"] in NUMPY_DTYPES
+    )
+    stamp = path.stat()
+    bounds = _vector_scale_cached(str(path), stamp.st_mtime_ns, stamp.st_size, matrices)
+    maximum = max(abs(bounds["y_min"]), abs(bounds["y_max"]), 1e-12)
+    power = 10 ** math.floor(math.log10(maximum))
+    maximum = next(step * power for step in (1, 2, 5, 10) if step * power >= maximum)
+    return {"z_min": -maximum, "z_max": maximum}
+
+
+@lru_cache(maxsize=12)
+def _vector_scale_cached(path: str, mtime_ns: int, file_size: int, vectors: tuple) -> dict:
+    del mtime_ns, file_size
+    minimum, maximum, max_length = 0.0, 0.0, 1
+    for offset, length, dtype in vectors:
+        max_length = max(max_length, length)
+        source = np.memmap(path, mode="r", dtype=NUMPY_DTYPES[dtype], offset=offset, shape=(length,))
+        for start in range(0, length, 65536):
+            block = source[start:start + 65536]
+            values = (np.asarray(block, dtype=np.uint16).astype(np.uint32) << 16).view(np.float32) if dtype == "BF16" else np.asarray(block, dtype=np.float64)
+            finite = values[np.isfinite(values)]
+            if finite.size:
+                minimum = min(minimum, float(finite.min()))
+                maximum = max(maximum, float(finite.max()))
+        del source
+    padding = (maximum - minimum or 1.0) * 0.05
+    return {"x_min": 0, "x_max": max_length, "y_min": minimum - padding, "y_max": maximum + padding}
+
+
 def sample_terrain(
     path: Path, manifest: dict, name: str, row_start: int, row_end: int,
     col_start: int, col_end: int, grid_rows: int, grid_cols: int,
-    prefix: tuple[int, ...],
+    prefix: tuple[int, ...], flatten: bool = False,
 ) -> dict:
     tensor = get_tensor(manifest, name)
     shape = tensor["shape"]
-    leading_shape = shape[:-2] if len(shape) > 2 else []
+    leading_shape = shape[:-2] if len(shape) > 2 and not flatten else []
     rows, cols = shape[-2:] if len(shape) >= 2 else (1, shape[0] if shape else 1)
+    if flatten and len(shape) > 2:
+        rows = math.prod(shape[:-1])
     if len(prefix) != len(leading_shape) or any(index < 0 or index >= size for index, size in zip(prefix, leading_shape)):
         raise HTTPException(status_code=400, detail="Invalid leading coordinates")
     if not (0 <= row_start < row_end <= rows and 0 <= col_start < col_end <= cols):
@@ -37,8 +87,41 @@ def sample_terrain(
     return _sample_cached(
         str(path), stamp.st_mtime_ns, stamp.st_size, tensor["file_offsets"][0],
         tuple(shape), tensor["dtype"], name, row_start, row_end, col_start, col_end,
-        grid_rows, grid_cols, prefix,
+        grid_rows, grid_cols, prefix, flatten,
     )
+
+
+def exact_plot_values(path: Path, manifest: dict, name: str, row_start: int,
+                      row_end: int, col_start: int, col_end: int, prefix: tuple, flatten: bool = False) -> dict:
+    """A contiguous tile with one original weight per vertex; never aggregate."""
+    if (row_end - row_start) * (col_end - col_start) > 262144:
+        raise HTTPException(status_code=400, detail="Request exact plot values in tiles of at most 262144 weights")
+    tensor = get_tensor(manifest, name)
+    result = dict(sample_terrain(path, manifest, name, row_start, row_end, col_start,
+                                col_end, row_end - row_start, col_end - col_start, prefix, flatten))
+    stamp = path.stat()
+    result["tensor_summary"] = _tensor_extrema_cached(
+        str(path), stamp.st_mtime_ns, stamp.st_size, tensor["file_offsets"][0],
+        tensor["elements"], tensor["dtype"],
+    )
+    result["exact"] = True
+    return result
+
+
+@lru_cache(maxsize=32)
+def _tensor_extrema_cached(path: str, mtime_ns: int, file_size: int, offset: int,
+                           length: int, dtype: str) -> dict:
+    del mtime_ns, file_size
+    source = np.memmap(path, mode="r", dtype=NUMPY_DTYPES[dtype], offset=offset, shape=(length,))
+    minimum, maximum = float("inf"), float("-inf")
+    for start in range(0, length, 65536):
+        block = source[start:start + 65536]
+        values = (np.asarray(block, dtype=np.uint16).astype(np.uint32) << 16).view(np.float32) if dtype == "BF16" else np.asarray(block, dtype=np.float64)
+        if not np.isfinite(values).all():
+            raise HTTPException(status_code=400, detail="Plot cannot display non-finite tensor values")
+        minimum = min(minimum, float(values.min()))
+        maximum = max(maximum, float(values.max()))
+    return {"raw_min": minimum, "raw_max": maximum}
 
 
 @lru_cache(maxsize=12)
@@ -46,7 +129,7 @@ def _sample_cached(
     path_string: str, mtime_ns: int, file_size: int, byte_offset: int,
     shape: tuple[int, ...], dtype_name: str, name: str, row_start: int, row_end: int,
     col_start: int, col_end: int, grid_rows: int, grid_cols: int,
-    prefix: tuple[int, ...],
+    prefix: tuple[int, ...], flatten: bool = False,
 ) -> dict:
     del mtime_ns, file_size  # Included in the cache key so edits invalidate cached terrain.
     output_rows = min(grid_rows, row_end - row_start)
@@ -57,7 +140,9 @@ def _sample_cached(
     column_widths = np.diff(col_edges)
 
     source = np.memmap(path_string, mode="r", dtype=NUMPY_DTYPES[dtype_name], offset=byte_offset, shape=shape or (1,))
-    if len(shape) >= 2:
+    if flatten and len(shape) > 2:
+        matrix = source.reshape((math.prod(shape[:-1]), shape[-1]))
+    elif len(shape) >= 2:
         matrix = source[prefix] if prefix else source
     elif shape:
         matrix = source.reshape((1, shape[0]))

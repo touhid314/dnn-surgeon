@@ -103,3 +103,29 @@ h2,h3{margin:0;letter-spacing:-.035em}
 .header-card code{color:var(--orange)}
 @media(max-width:1000px){.intro{grid-template-columns:1fr;gap:28px}.workspace{grid-template-columns:260px minmax(0,1fr)}.meta-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.inspector{padding:28px 20px}}
 @media(max-width:650px){.topbar{padding:0 16px}.topbar-right{display:none}.intro{padding:35px 18px;grid-template-columns:minmax(0,1fr)}.file-facts{grid-template-columns:repeat(2,minmax(0,1fr))}.file-facts div:last-child{grid-column:1/-1}.workspace{display:block}.sidebar{position:static;max-height:340px;border-right:0;border-bottom:1px solid var(--line)}.sidebar-heading{padding-top:17px}.inspector{padding:25px 15px}.tensor-title-row{align-items:start;flex-direction:column}.meta-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.subtle{display:none}.matrix-toolbar{padding:14px 15px}.matrix-toolbar #matrixStatus{margin-left:0}.matrix-frame{height:530px}}
+
+/* Dense matrix geometry matches the virtual grid dimensions in safetensors.js. */
+.matrix-cell{width:132px;height:22px;padding:0 5px;font-size:10px;overflow:hidden;text-overflow:ellipsis}
+.matrix-column-headers{left:58px;height:22px}
+.matrix-row-headers{top:22px;width:58px}
+.matrix-column-header{width:132px;height:22px;font-size:10px}
+.matrix-row-header{width:58px;height:22px;font-size:10px}
+.matrix-corner{width:58px;height:22px;font-size:8px;letter-spacing:0}
+.tensor-statusbar{position:fixed;bottom:0;left:0;right:0;z-index:10;display:flex;align-items:center;gap:0;min-height:28px;padding:4px 10px;background:var(--panel);border-top:1px solid var(--line);overflow-x:auto;white-space:nowrap}
+.tensor-statusbar .meta-cell{display:flex;align-items:center;gap:6px;padding:0 12px;background:none;border:0;border-right:1px solid var(--line);border-radius:0;flex-shrink:0}
+.tensor-statusbar .meta-cell:first-child{padding-left:0}.tensor-statusbar .meta-cell:last-child{border-right:0}
+.tensor-statusbar .meta-cell span{margin:0;font-size:9px;letter-spacing:0}.tensor-statusbar .meta-cell strong{font-size:10px;line-height:1.4;overflow-wrap:normal}
+body{padding-bottom:28px}
+
+/* Minimal matrix chrome and tightly packed values. */
+.matrix-cell{width:112px;height:20px;padding:0 3px;text-align:left}
+.matrix-column-headers{left:40px;height:20px}.matrix-row-headers{top:20px;width:40px}
+.matrix-column-header{width:112px;height:20px}.matrix-row-header{width:40px;height:20px}
+.matrix-corner{width:40px;height:20px}
+.matrix-toolbar:not(:has(#prefixLabel:not([hidden]))){display:none}
+.tensor-metadata{display:flex;align-items:center;flex-shrink:0}
+.tensor-statusbar #matrixStatus{margin-left:auto;padding-left:12px;font:10px Consolas,monospace;color:var(--muted)}
+
+/* Headers occupy their own strips outside the scrolling data viewport. */
+.matrix-scroll{position:absolute;top:20px;left:40px;width:calc(100% - 40px);height:calc(100% - 20px)}
+.matrix-column-headers{right:auto}.matrix-row-headers{bottom:auto}
