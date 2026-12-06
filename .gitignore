@@ -1,4 +1,25 @@
+# Python
 .venv/
-models_under_test/
+venv/
 __pycache__/
 *.py[cod]
+.pytest_cache/
+*.egg-info/
+
+# Local model checkpoints (large, not versioned)
+models_under_test/
+*.safetensors
+*.bin
+*.pt
+*.pth
+
+# Environment / secrets
+.env
+.env.*
+
+# Editors / OS
+.vscode/
+.idea/
+.claude/
+Thumbs.db
+.DS_Store

@@ -3,8 +3,9 @@ function drawOperationDetails(entry,spec,graph){
  const a=spec.module?.attributes||{},name=entry.options.operationLabel||spec.source?.name||entry.title;
  const description=entry.options.operationDescription||'';
  const steps=[],formulas=[];let note='';
+ const illustration=svg('g',{'data-architecture-after':true});graph.append(illustration);
  const type=spec.source?.name;
- if(/^Conv[123]d$/.test(type)){
+ if(entry.options.operationDefinition){const definition=entry.options.operationDefinition;steps.push(...definition.steps);formulas.push(...definition.formulas);note=definition.note||'';}else if(/^Conv[123]d$/.test(type)){
   const rank=Number(type[4]),attrs=['in_channels','out_channels','kernel_size','stride','padding','dilation','groups'];
   const missing=attrs.filter(key=>a[key]===undefined);
   if(!missing.length&&typeof a.bias==='boolean'){
@@ -15,18 +16,13 @@ function drawOperationDetails(entry,spec,graph){
   note=`Padding [${a.padding??'unknown'}]. G(o) contains the output channel's input group; c0(o) is that group's first channel. ${/causal/i.test(name)?'The parent causal operation keeps only the original sequence length after padding; cached steps use convolution state.':''} ${a.groups===a.in_channels?'This layer is depthwise: input channels are processed independently.':''} The diagram illustrates a sliding window, not averaged weights. ${missing.length?'Missing metadata: '+missing.join(', ')+'. No exact convolution formula inferred.':''}`;
   // A spatial window with one highlighted receptive field.
   const windowSize=Math.min(9,a.kernel_size?.[0]||1);
-  for(let row=0;row<3;row++)for(let col=0;col<12;col++)graph.append(svg('rect',{x:60+col*34,y:330+row*34,width:30,height:30,rx:3,fill:col>=3&&col<3+windowSize?'#9ed5b6':'#394451',stroke:'#78818c'}));
-  graph.append(svg('rect',{x:158,y:324,width:windowSize*34+4,height:110,fill:'none',stroke:'#dbb18b','stroke-width':2}));
-  graph.append(svg('text',{x:60,y:475,fill:'#ddd','font-size':15},'Highlighted receptive field moves by the configured stride.'));
+  for(let row=0;row<3;row++)for(let col=0;col<12;col++)illustration.append(svg('rect',{x:60+col*34,y:330+row*34,width:30,height:30,rx:3,fill:col>=3&&col<3+windowSize?'#9ed5b6':'#394451',stroke:'#78818c'}));
+  illustration.append(svg('rect',{x:158,y:324,width:windowSize*34+4,height:110,fill:'none',stroke:'#dbb18b','stroke-width':2}));
+  illustration.append(svg('text',{x:60,y:475,fill:'#ddd','font-size':15},'Highlighted receptive field moves by the configured stride.'));
  }else if(type==='Embedding'||/Embedding lookup/.test(name)){
   formulas.push(String.raw`y_{b,t,:}=W_{\operatorname{tokenID}_{b,t},:}`);
   steps.push(['Token ID','Integer row index'],['Lookup table',`W [${a.num_embeddings??'unknown'}, ${a.embedding_dim??'unknown'}]`],['Selected row','Copy the saved embedding vector']);
   note='Embedding lookup selects a row; it does not multiply an input vector by all weights.';
- }else if(/Gated delta rule/i.test(name)){
-  formulas.push(String.raw`\widetilde S_t=e^{g_t}S_{t-1},\quad\delta_t=\beta_t(v_t-k_t^{\mathsf T}\widetilde S_t)`);
-  formulas.push(String.raw`S_t=\widetilde S_t+k_t\delta_t^{\mathsf T},\qquad o_t=q_t^{\mathsf T}S_t`);
-  steps.push(['Prior state','Key x value memory'],['Decay','Multiply state by exp(g)'],['Delta update','Correct predicted value with beta'],['Readout','Query reads updated state']);
-  note='Qwen3.5 recurrent update, verified against the installed implementation. Q/K are L2-normalized; Q is scaled by 1/sqrt(head_k_dim). Prefill uses the equivalent chunk computation. Cached decoding carries the state forward.';
  }else if(/recurrent state/i.test(name)){
   steps.push(['Cache input','Previous key x value state'],['Recurrent update','Read by the delta-rule operation'],['Cache output','Store the updated state']);
   note='The cache is runtime state, not a separately saved learned weight. A new sequence initializes state; cached decoding reuses its prior state.';
@@ -38,13 +34,15 @@ function drawOperationDetails(entry,spec,graph){
   note='This operation is shown with its available tensor shapes, description, parameters, and native forward source. An unverified mathematical definition is not inferred.';
  }
  graph.setAttribute('viewBox','0 0 1100 580');
- formulas.forEach((formula,i)=>appendBlockFormula(graph,{x:20,y:20+i*65,w:1060,formula,height:60,fontSize:18}));
+ const header=svg('g',{'data-architecture-before':true});graph.append(header);
+ formulas.forEach((formula,i)=>appendBlockFormula(header,{x:20,y:20+i*65,w:1060,formula,height:60,fontSize:18}));
  const y=190,w=220,gap=(1040-steps.length*w)/Math.max(1,steps.length-1);
  steps.forEach(([title,subtitle],i)=>{
-  const x=30+i*(w+gap);graph.append(architectureBlock({x,y,w,h:90,title,subtitle,titleY:28,subtitleY:54,classes:'popup-node',attributes:{'data-layout-column':x}}));
+  const x=30+i*(w+gap);graph.append(architectureBlock({x,y,w,h:90,title,subtitle,titleY:28,subtitleY:54,classes:'popup-node',attributes:{'data-layout-column':x,'data-node':'step-'+i}}));
   if(i){const path=svg('path',{d:`M${x-gap},${y+45} H${x}`,class:'architecture-edge',stroke:'#9ba6b9',fill:'none','stroke-width':1.5});graph.append(path);appendConnectionShape(graph,path,i===1?entry.options.inputShape:i===steps.length-1?entry.options.outputShape:null);}
  });
  const attrs=Object.entries(a).map(([key,value])=>`${key}: ${JSON.stringify(value)}`).join(' | ');
- const metadata=svg('foreignObject',{x:30,y:500,width:1040,height:70});const div=document.createElementNS('http://www.w3.org/1999/xhtml','div');div.style.cssText='font:13px monospace;color:#bbb;overflow-wrap:anywhere';div.textContent=attrs;metadata.append(div);graph.append(metadata);
+ const metadata=svg('foreignObject',{x:30,y:500,width:1040,height:70});const div=document.createElementNS('http://www.w3.org/1999/xhtml','div');div.style.cssText='font:13px monospace;color:#bbb;overflow-wrap:anywhere';div.textContent=attrs;metadata.append(div);illustration.append(metadata);
+ graph.layoutDefinition={nodes:steps.map((_,i)=>({id:'step-'+i})),edges:steps.slice(1).map((_,i)=>({from:'step-'+i,to:'step-'+(i+1),shape:i===0?entry.options.inputShape:i===steps.length-2?entry.options.outputShape:undefined}))};
  $('popupNote').textContent=note;
 }

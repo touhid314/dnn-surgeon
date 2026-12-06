@@ -35,25 +35,10 @@ function drawFundamental(entry,spec){
   formula(String.raw`x'=x\odot\cos\theta+\operatorname{rotateHalf}(x)\odot\sin\theta`,440);
   $('popupNote').textContent='The rotation shown is illustrative. Position angles come from the model’s rotary embedding; vision and multimodal variants assign positions across their configured axes.';
  }else if(kind==='linear'||kind==='neurons'){
-  const module=spec.module,a=module?.attributes||{};
-  const biasTerm=(attrs,name)=>attrs.bias===true?`+${name}`:'';
-  const verifiedFormula=(expression,attrs)=>{
-   if(attrs.every(p=>typeof p.bias==='boolean'))formula(expression);
-   else text(40,80,'Bias metadata unavailable: exact affine formula cannot be determined.');
-  };
-  let layers,links=[];
-  if(kind==='linear'){
-   layers=[['Input',a.in_features],['Output',a.out_features,a]];links=[[0,1]];
-   verifiedFormula(String.raw`y_j=\sum_{i=0}^{d_{\rm in}-1}W_{ji}x_i`+biasTerm(a,'b_j'),[a]);
-  }else{
-   const children=name=>nativeModule(entry.path+'.'+name)?.attributes;
-   const gate=children('gate_proj'),up=children('up_proj'),first=children('linear_fc1'),down=children('down_proj')||children('linear_fc2');
-   if(gate&&up&&down){layers=[['Input',gate.in_features],['Gate / activation',gate.out_features,gate],['Up',up.out_features,up],['Product',gate.out_features],['Output',down.out_features,down]];links=[[0,1],[0,2],[1,3,'element'],[2,3,'element'],[3,4]];
-    verifiedFormula(String.raw`y=W_{\rm down}\left(\operatorname{act}(W_{\rm gate}x${biasTerm(gate,'b_{\\rm gate}')})\odot(W_{\rm up}x${biasTerm(up,'b_{\\rm up}')})\right)${biasTerm(down,'b_{\\rm down}')}`,[gate,up,down]);}
-   else if(first&&down){layers=[['Input',first.in_features],['Hidden / activation',first.out_features,first],['Output',down.out_features,down]];links=[[0,1],[1,2]];
-    verifiedFormula(String.raw`y=W_2\operatorname{act}(W_1x${biasTerm(first,'b_1')})${biasTerm(down,'b_2')}`,[first,down]);}
-   else{ text(40,180,'Neuron wiring is not defined for this module. Use its native architecture and source.');return; }
-  }
+  const network=spec.neurons;
+  if(!network){text(40,180,'No neuron network definition is included in this Archview.');return;}
+  if(network.formula)formula(network.formula);
+  const {layers,links}=network;
   drawCompleteNeuronNetwork(entry,layers,links,graph);
 
  }else{

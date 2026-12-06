@@ -46,9 +46,6 @@ def inspect_architecture(path: Path) -> dict:
     for name in sorted(groups, key=natural):
         ts = groups[name]
         kind = "saved module"
-        if any("linear_attn" in t["name"] for t in ts): kind = "Linear attention + MLP"
-        elif any("self_attn" in t["name"] for t in ts): kind = "Self-attention + MLP"
-        elif ".visual.blocks." in name: kind = "Vision transformer block"
         components.append({"name": name, "kind": kind, "tensors": ts, "elements": sum(t["elements"] for t in ts)})
     return {"model_name": path.parent.name, "file": path.name, "config": config,
             "tensors": tensors, "components": components,

@@ -30,7 +30,7 @@ def _inspect(folder: str, config_text: str):
         typ = type(module)
         key = typ.__module__ + "." + typ.__qualname__
         if key not in classes:
-            method = typ.forward
+            method = inspect.unwrap(typ.forward)
             try:
                 code, line = inspect.getsourcelines(method)
                 source = {"file": inspect.getsourcefile(method), "line": line, "code": "".join(code)}
@@ -53,7 +53,7 @@ def _inspect(folder: str, config_text: str):
                         "parameters": [p for p, _ in module.named_parameters(recurse=False)]})
     return {"available": True, "class": cls.__name__, "version": transformers.__version__,
             "file": inspect.getsourcefile(cls), "classes": classes, "modules": modules,
-            "can_capture": config.model_type in ("qwen2", "qwen3_5", "qwen3", "llama", "mistral", "gpt2")}
+            "can_capture": "input_ids" in inspect.signature(cls.forward).parameters}
 
 def inspect_implementation(folder: Path, config: dict):
     if not config:

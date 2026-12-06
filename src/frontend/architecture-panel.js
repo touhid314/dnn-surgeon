@@ -5,7 +5,7 @@ class ArchitecturePanel {
   this.host=host;
   host.classList.add('architecture-panel');
   const toolbar=document.createElement('div');toolbar.className='zoom-toolbar';
-  const hint=document.createElement('span');hint.textContent='Wheel: horizontal scroll / Ctrl + wheel: zoom';toolbar.append(hint);
+  const hint=document.createElement('span');hint.textContent='Wheel: horizontal scroll / Ctrl + wheel: zoom';this.hint=hint;this.flowDirection='horizontal';toolbar.append(hint);
   const button=(suffix,text,aria,action)=>{
    const b=document.createElement('button');b.type='button';b.className='secondary';b.id=controlPrefix+suffix;b.textContent=text;b.setAttribute('aria-label',aria);b.onclick=action;toolbar.append(b);return b;
   };
@@ -42,12 +42,19 @@ class ArchitecturePanel {
    e.preventDefault();
    if(e.ctrlKey){this.setZoom(this.zoom*Math.exp(-e.deltaY*.002),{x:e.clientX,y:e.clientY});return;}
    const unit=e.deltaMode===1?16:e.deltaMode===2?this.viewport.clientWidth:1;
-   this.viewport.scrollLeft+=(Math.abs(e.deltaX)>Math.abs(e.deltaY)?e.deltaX:e.deltaY)*unit;
+   if(this.flowDirection==='vertical'&&!e.shiftKey){this.viewport.scrollTop+=e.deltaY*unit;this.viewport.scrollLeft+=e.deltaX*unit;}
+   else this.viewport.scrollLeft+=(Math.abs(e.deltaX)>Math.abs(e.deltaY)?e.deltaX:e.deltaY)*unit;
   },{passive:false});
   let width=this.viewport.clientWidth,height=this.viewport.clientHeight;
   this.observer=new ResizeObserver(()=>{const resized=width!==this.viewport.clientWidth||(document.fullscreenElement===host&&height!==this.viewport.clientHeight);width=this.viewport.clientWidth;height=this.viewport.clientHeight;if(resized){if(this.fitted)this.fit();else this.setZoom(this.zoom);}});this.observer.observe(this.viewport);
  }
+ setFlowDirection(direction){
+  this.flowDirection=direction;
+  this.hint.textContent=`Wheel: ${direction} scroll / Ctrl + wheel: zoom`;
+  this.graph.dataset.flowDirection=direction;
+ }
  baseWidth(v){
+  if(this.flowDirection==='vertical')return v.width;
   if(document.fullscreenElement===this.host&&v.width>v.height)return Math.max(this.viewport.clientWidth,v.width*this.viewport.clientHeight/v.height);
   return v.width>v.height?Math.max(this.viewport.clientWidth,v.width*Math.min(1,Math.min(650,innerHeight*.65)/v.height)):this.viewport.clientWidth;
  }
@@ -111,6 +118,7 @@ function compactArchitectureBlocks(graph){
   const shift=old.y+old.h/2-(next.y+next.h/2);
   next.y+=shift;
   for(const child of group.children)if(child.tagName==='text'||child.tagName==='foreignObject')child.setAttribute('y',+child.getAttribute('y')+shift);
+  for(const child of group.children)if(child.tagName==='foreignObject'){child.setAttribute('x',next.x+paddingX);child.setAttribute('width',next.w-2*paddingX);}
   for(const[key,value]of Object.entries({x:next.x,y:next.y,width:next.w,height:next.h,rx:group.dataset.blockRole?next.h/2:6}))rect.setAttribute(key,value);
   changes.push({old,next});
  }

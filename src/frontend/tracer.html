@@ -27,7 +27,7 @@
         <select id="inputMode" class="field"><option value="text">Text</option><option value="tokens">Token IDs</option></select>
         <textarea id="inputText" class="field input-area" spellcheck="false" placeholder="Type any text to trace through the model…">Hello world</textarea>
         <textarea id="inputIds" class="field input-area" spellcheck="false" placeholder="Comma-separated token IDs, e.g. 9707, 1879" hidden></textarea>
-        <p class="input-note">Local Qwen2.5-0.5B inference. Up to 256 input tokens; long input is rejected, never silently cut.</p>
+        <p class="input-note">Local inference using the selected Archview trace adapter. Up to 256 input tokens; long input is rejected, never silently cut.</p>
         <div class="action-row"><button id="startButton" class="primary" type="button">Start trace</button><button id="resetButton" type="button" disabled>Reset</button></div>
         <div class="divider"></div>
         <div class="step-status"><span class="eyebrow">EXECUTION</span><strong id="progressText">Ready to start</strong><div class="progress-track"><div id="progressBar"></div></div><small id="deviceLabel">No model loaded</small></div>
