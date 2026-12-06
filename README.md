@@ -11,6 +11,7 @@ browse weights, and trace live forward passes, straight from `.safetensors` file
 ![PyTorch](https://img.shields.io/badge/PyTorch-2.2%2B-EE4C2C?logo=pytorch&logoColor=white)
 ![FastAPI](https://img.shields.io/badge/FastAPI-backend-009688?logo=fastapi&logoColor=white)
 ![Transformers](https://img.shields.io/badge/🤗%20Transformers-5.x-FFD21E)
+![License: MIT](https://img.shields.io/badge/license-MIT-green)
 
 ![Model view](docs/images/model-view.png)
 
@@ -70,3 +71,7 @@ dnn-surgeon/
 ```
 
 The browser checks in `scripts/verify_*_browser.py` need a running server and Playwright.
+
+## 📄 License
+
+[MIT](LICENSE) © Touhidul Islam. Vendored KaTeX and three.js keep their own MIT licenses.
